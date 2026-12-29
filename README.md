@@ -6,11 +6,15 @@ Find it by ear, drop on it, and see how close you came. **Wear headphones.** It 
 
 ## Play
 
+**[Play in the browser](https://tjamescouch.github.io/pitchdark/)**, on a computer or in a VR headset.
+
+To run it yourself, with nothing to install:
+
 ```bash
 npm start
 ```
 
-Then open http://localhost:5391. There is nothing to install.
+Then open http://localhost:5391.
 
 | | Screen | VR |
 |---|---|---|
