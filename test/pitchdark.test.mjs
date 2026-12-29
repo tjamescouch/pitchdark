@@ -1,0 +1,115 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import * as sim from "../sim.mjs";
+
+const { newHunt, step, toHead, earCues, aimError, aimText, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
+const db = (a, b) => 20 * Math.log10(a / b);
+const DT = 1 / 60;
+
+/** Hunts using only what the two ears receive: never reads the mouse's position. */
+function listen(h, look) {
+  const c = earCues(toHead(h.owl.pos, look.yaw, look.pitch, h.mouse.pos));
+  look.yaw -= (c.delayL - c.delayR) * 200;
+  look.pitch += db(c.highR, c.highL) * 0.004;
+  if (c.behindHz < 16000) look.yaw += 0.05; // dull means behind: keep turning
+}
+function play(seed, deaf = "none", flap = false) {
+  const h = newHunt(seed), look = { yaw: 0, pitch: -0.35 };
+  for (let i = 0; i < 60 * 40 && h.phase !== "down"; i++) {
+    const p = look.pitch;
+    listen(h, look);
+    if (deaf === "height") look.pitch = p;
+    step(h, { ...look, launch: i === 60 * 6, flap: flap && h.phase === "flying" }, DT);
+  }
+  assert.equal(h.phase, "down", `hunt ${seed} ends`);
+  return h.result;
+}
+
+describe("pitch dark", () => {
+  it("places sounds correctly around the head", () => {
+    const at = (yaw, pitch, to) => toHead([0, 0, 0], yaw, pitch, to);
+    assert.ok(at(0, 0, [5, 0, 0]).right > 0.99, "+x is right when facing -z");
+    assert.ok(at(0, 0, [0, 5, 0]).up > 0.99);
+    assert.ok(at(0, 0, [0, 0, 5]).ahead < -0.99, "+z is behind");
+    const g = gazeVector(1.1, -0.6), h = at(1.1, -0.6, g.map((v) => v * 7));
+    assert.ok(h.ahead > 0.9999 && Math.abs(h.right) < 1e-6 && Math.abs(h.up) < 1e-6, "the gaze points straight ahead");
+  });
+
+  it("gives identical ears straight ahead, and separate cues for side and height", () => {
+    const c = earCues({ right: 0, up: 0, ahead: 1 });
+    assert.ok(c.delayL === c.delayR && c.lowL === c.lowR && c.highL === c.highR);
+    const r = earCues({ right: 0.7, up: 0, ahead: 0.71 });
+    assert.ok(r.delayL > r.delayR && r.lowR > r.lowL && r.highL === r.highR, "right: later and quieter on the left");
+    const u = earCues({ right: 0, up: 0.5, ahead: 0.87 }), d = earCues({ right: 0, up: -0.5, ahead: 0.87 });
+    assert.ok(u.delayL === u.delayR && u.lowL === u.lowR, "height leaves the side cues alone");
+    assert.ok(db(u.highR, u.highL) > 10 && db(d.highR, d.highL) < -10);
+    for (const x of [c, r, u, d]) {
+      assert.ok(Math.abs(x.highL ** 2 + x.highR ** 2 - 2) < 1e-9 && Math.abs(x.lowL ** 2 + x.lowR ** 2 - 2) < 1e-9, "direction never changes the total loudness");
+    }
+  });
+
+  it("can be won by ear alone, and not without the height cue", () => {
+    const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
+    const heard = seeds.filter((s) => play(s).caught).length;
+    const noHeight = seeds.filter((s) => play(s, "height").caught).length;
+    assert.ok(heard >= 54, `ear-only listener caught ${heard} of 60`);
+    assert.ok(noHeight <= 12, `listener without the height cue caught ${noHeight} of 60`);
+  });
+
+  it("silences a mouse that hears flapping, and not one that hears a glide", () => {
+    const run = (flap) => {
+      const h = newHunt(3); let rustles = 0;
+      const look = { yaw: 0, pitch: 0 };
+      for (let i = 0; i < 360; i++) listen(h, look);
+      step(h, { ...look, launch: true }, DT);
+      for (let i = 0; i < 60; i++) rustles += step(h, { ...look, flap }, DT).filter((e) => e.type === "rustle").length;
+      return { rustles, frozen: h.mouse.frozen };
+    };
+    assert.ok(run(false).frozen === 0);
+    assert.ok(run(true).frozen > 0 && run(true).rustles < run(false).rustles + 1);
+  });
+
+  it("reads a headset's turn, nod and tilt", () => {
+    const mul = (a, b) => ({
+      w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z, x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+      y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x, z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w });
+    const turn = (axis, a) => ({ x: 0, y: 0, z: 0, w: Math.cos(a / 2), [axis]: Math.sin(a / 2) });
+    const q = mul(mul(turn("y", 0.8), turn("x", -0.5)), turn("z", -0.3)); // rolling about +z by -0.3 tips the right ear down
+    const h = headAngles(q);
+    assert.ok(Math.abs(h.yaw - 0.8) < 1e-9 && Math.abs(h.pitch + 0.5) < 1e-9 && Math.abs(h.roll - 0.3) < 1e-9, JSON.stringify(h));
+    const below = toHead([0, 0, 0], 0, 0, [0, -5, 0], Math.PI / 2);
+    assert.ok(below.right > 0.999, "right ear down: a sound below is on the right");
+  });
+
+  it("counts one wingbeat per sweep of both arms", () => {
+    const beats = (hands) => {
+      const f = makeFlapper(); let n = 0;
+      for (let i = 0; i < 216; i++) n += f(hands(i / 72), 1 / 72) ? 1 : 0;
+      return n;
+    };
+    const wave = (t) => 1.2 + 0.3 * Math.cos(t * Math.PI * 2);
+    assert.equal(beats((t) => [wave(t), wave(t)]), 3);
+    assert.equal(beats((t) => [wave(t), 1.2]), 0, "one arm is not a flap");
+    assert.equal(beats((t) => [1.2 - t * 0.2, 1.2 - t * 0.2]), 0, "lowering your arms is not a flap");
+    assert.equal(beats((t) => (t < 1 ? [2] : [1, 1])), 0, "a hand appearing is not a flap");
+  });
+
+  it("reports the real distance and aim", () => {
+    const h = newHunt(9), [ox, oy, oz] = h.owl.pos;
+    h.mouse.pos = [ox + 2, oy - 2, oz - 10]; // ahead, to the right, and below a level gaze
+    const e = aimError(h, 0, 0);
+    assert.ok(e.right < -10 && e.high > 10);
+    assert.equal(aimText(e), "11° too far left and 11° too high");
+    const r = play(9);
+    assert.equal(r.caught, r.dist <= CATCH_RADIUS);
+  });
+
+  it("keeps the page dark until the strike and stores nothing", () => {
+    const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
+    assert.equal(html.split('style.visibility = "visible"').length - 1, 1, "only the reveal shows the field");
+    assert.doesNotMatch(html, /localStorage|sessionStorage|indexedDB|fetch\(|sendBeacon/);
+  });
+});

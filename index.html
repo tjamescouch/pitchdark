@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitch Dark</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦉</text></svg>">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #cbd5e1; font: 16px/1.5 system-ui, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; display: block; }
+  #panel { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto; padding: 16px; box-sizing: border-box; }
+  #panel > div { max-width: 34rem; }
+  h1 { font-size: 2rem; margin: 0 0 .25rem; color: #f8fafc; font-weight: 600; }
+  p { margin: .6rem 0; }
+  button { font: inherit; color: #e2e8f0; background: #1e293b; border: 1px solid #475569; border-radius: 8px; padding: .5rem .9rem; margin: .2rem .2rem .2rem 0; cursor: pointer; }
+  button:hover { background: #334155; }
+  button:focus-visible { outline: 2px solid #fcd34d; outline-offset: 2px; }
+  button[aria-pressed="true"] { border-color: #fcd34d; color: #fcd34d; }
+  #go { background: #fcd34d; color: #111827; border-color: #fcd34d; font-weight: 600; }
+  #warn { color: #fca5a5; }
+  .dim { color: #94a3b8; font-size: .9rem; }
+  #hint, #result { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none; padding: 0 16px; }
+  #hint { bottom: 24px; color: #64748b; font-size: .9rem; }
+  #result:not([hidden]) + #hint { color: #e2e8f0; text-shadow: 0 1px 4px #000; }
+  #result { top: 24px; text-shadow: 0 1px 4px #000; }
+  #result b { display: block; font-size: 1.6rem; color: #f8fafc; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="panel"><div>
+  <h1>Pitch Dark</h1>
+  <p>You are a barn owl. It is completely dark. Somewhere in the grass below you, a mouse is moving.</p>
+  <p><b>Wear headphones.</b> Turn your head until the rustling is centred, then drop onto it.</p>
+  <p class="dim">Move the mouse to turn your head. Click to take off, and keep steering by looking. Space flaps for speed, but a mouse that hears you goes quiet.</p>
+  <p>Learn your ears first:<br>
+    <button data-hear="left">Left</button><button data-hear="right">Right</button><button data-hear="above">Above</button><button data-hear="below">Below</button><button data-hear="ahead">Ahead</button></p>
+  <p class="dim" id="vrhelp" hidden>In VR, turn your real head. Pull the trigger or pinch to take off. Sweep both arms down to flap.</p>
+  <p class="dim">With owl ears, the crisp top of the sound leans right when it is above you and left when it is below. Real owls do hear height this way, but it is exaggerated here for human ears.</p>
+  <p>Ears: <button data-ears="owl" aria-pressed="true">Owl</button><button data-ears="human" aria-pressed="false">Human</button></p>
+  <p><button id="go">Start hunting</button><button id="vr" hidden>Hunt in VR</button></p>
+  <p id="warn" role="alert"></p>
+  <p class="dim" id="tally"></p>
+</div></div>
+<div id="result" role="status" hidden></div>
+<div id="hint"></div>
+<script type="module">
+import * as THREE from "three";
+import { newHunt, step, toHead, headAngles, gazeVector, makeFlapper, aimText, groundY, FIELD_RADIUS } from "./sim.mjs";
+import { MIN_SAMPLE_RATE, makeSource, noiseBuffer, rustle, whoosh, drone } from "./audio.mjs";
+
+const $ = (id) => document.getElementById(id);
+const panel = $("panel"), hint = $("hint"), resultEl = $("result");
+const look = { yaw: 0, pitch: 0, roll: 0, dragging: false, x: 0, y: 0, moved: 0 };
+const session = [];
+let warned = false, ears = "owl", hunt = null, launch = false, flap = false, downAt = 0;
+
+// --- sound -----------------------------------------------------------------------------------------------------------
+let ctx, noise, prey, self, air, rush;
+async function wakeAudio() {
+  if (!ctx) {
+    ctx = new AudioContext({ latencyHint: "interactive" });
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -6; limiter.ratio.value = 12;
+    limiter.connect(ctx.destination);
+    noise = noiseBuffer(ctx);
+    prey = makeSource(ctx, limiter);
+    self = ctx.createGain(); self.connect(limiter);
+    air = drone(ctx, noise, self, 260); rush = drone(ctx, noise, self, 900);
+  }
+  if (ctx.state !== "running") await ctx.resume();
+  if (ctx.sampleRate < MIN_SAMPLE_RATE) $("warn").textContent = "Your headphones are in low-quality call mode, so height will be hard to hear. Close anything using their microphone, or use wired headphones, then reload.";
+  return ctx.sampleRate >= MIN_SAMPLE_RATE;
+}
+const HEAR = { left: [-0.9, 0, 0.44], right: [0.9, 0, 0.44], above: [0, 0.7, 0.71], below: [0, -0.7, 0.71], ahead: [0, 0, 1] };
+for (const b of document.querySelectorAll("[data-hear]")) b.onclick = async () => {
+  await wakeAudio();
+  const [right, up, ahead] = HEAR[b.dataset.hear];
+  prey.place({ right, up, ahead, dist: 9 }, ears, 0);
+  for (let i = 0; i < 3; i++) rustle(ctx, noise, prey.input, ctx.currentTime + 0.06 + i * 0.4);
+};
+for (const b of document.querySelectorAll("[data-ears]")) b.onclick = () => {
+  ears = b.dataset.ears;
+  for (const o of document.querySelectorAll("[data-ears]")) o.setAttribute("aria-pressed", String(o === b));
+};
+
+// --- the field, unlit until the strike ------------------------------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.05, 300);
+scene.background = new THREE.Color(0); scene.fog = new THREE.Fog(0, 25, 80);
+const world = new THREE.Group(), rig = new THREE.Group(), night = new THREE.Color(0x0a1220);
+scene.add(world, rig); rig.add(camera);
+const sky = new THREE.HemisphereLight(0xb4c9f0, 0x3a4a34, 2.6); scene.add(sky);
+const moon = new THREE.DirectionalLight(0xe6eeff, 3.6); moon.position.set(-20, 30, 12); scene.add(moon);
+{
+  const g = new THREE.PlaneGeometry(FIELD_RADIUS * 2.4, FIELD_RADIUS * 2.4, 120, 120).rotateX(-Math.PI / 2), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, groundY(p.getX(i), p.getZ(i)));
+  g.computeVertexNormals();
+  world.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x4a6138, roughness: 1 })));
+  const blade = new THREE.ConeGeometry(0.018, 0.34, 3).translate(0, 0.15, 0), N = 26000;
+  const grass = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ color: 0xa3b873, roughness: 1 }), N), m = new THREE.Object3D();
+  for (let i = 0; i < N; i++) {
+    const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 34, x = Math.sin(a) * r, z = Math.cos(a) * r;
+    m.position.set(x, groundY(x, z), z); m.rotation.set((Math.random() - 0.5) * 0.7, a, (Math.random() - 0.5) * 0.7);
+    m.scale.setScalar(0.5 + Math.random() * 0.8); m.updateMatrix(); grass.setMatrixAt(i, m.matrix);
+  }
+  world.add(grass); world.userData.grass = grass;
+}
+const mat = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
+const part = (parent, geo, material, pos, scale = [1, 1, 1]) => { const o = new THREE.Mesh(geo, material); o.position.set(...pos); o.scale.set(...scale); parent.add(o); return o; };
+const ball = new THREE.SphereGeometry(1, 20, 14);
+const mouse = new THREE.Group(), owl = new THREE.Group();
+{
+  const fur = mat(0x9a7a5c), pink = mat(0xd9a59a);
+  part(mouse, ball, fur, [0, 0.06, 0], [0.055, 0.055, 0.09]); part(mouse, ball, fur, [0, 0.07, -0.09], [0.035, 0.035, 0.045]);
+  for (const s of [-1, 1]) part(mouse, ball, pink, [0.028 * s, 0.108, -0.08], [0.02, 0.022, 0.008]);
+  part(mouse, new THREE.CylinderGeometry(0.004, 0.007, 0.16), pink, [0, 0.04, 0.15]).rotation.x = Math.PI / 2;
+  const back = mat(0xc99a5b), white = mat(0xf5efe2), dark = mat(0x15120f, { roughness: 0.3 });
+  part(owl, ball, back, [0, 0.2, 0.02], [0.12, 0.17, 0.12]); part(owl, ball, white, [0, 0.2, -0.025], [0.1, 0.15, 0.1]);
+  part(owl, ball, back, [0, 0.41, 0], [0.1, 0.095, 0.09]);
+  for (const s of [-1, 1]) {
+    part(owl, ball, white, [0.036 * s, 0.415, -0.065], [0.052, 0.066, 0.03]).rotation.z = -0.25 * s;
+    part(owl, ball, dark, [0.034 * s, 0.42, -0.094], [0.012, 0.014, 0.008]);
+    const w = part(owl, ball, back, [0.25 * s, 0.27, 0.03], [0.24, 0.018, 0.1]); w.rotation.z = 0.35 * s;
+  }
+  part(owl, new THREE.ConeGeometry(0.012, 0.04, 8), mat(0xe8c9a0), [0, 0.392, -0.1]).rotation.x = Math.PI;
+}
+world.add(mouse, owl);
+const line = (color) => { const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color, fog: false })); l.frustumCulled = false; world.add(l); return l; };
+const pathLine = line(0xfcd34d), missLine = line(0xf87171);
+const setLine = (l, pts) => { l.geometry.dispose(); l.geometry = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(...p))); };
+
+function resize() {
+  if (renderer.xr.isPresenting) return;
+  renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+// The dark is real: the field is not drawn at all until the strike, then the moon comes up gently.
+function setMoonlight(k) {
+  world.visible = k > 0; sky.intensity = 2.6 * k; moon.intensity = 3.6 * k;
+  scene.background.copy(night).multiplyScalar(k); scene.fog.color.copy(scene.background);
+}
+const goDark = () => { setMoonlight(0); renderer.domElement.style.visibility = "hidden"; };
+goDark();
+
+// --- VR ----------------------------------------------------------------------------------------------------------------
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType("local");
+let flapper = makeFlapper(), squeezing = false;
+const inVR = () => renderer.xr.isPresenting;
+// Page text cannot be seen in a headset, so the same words go on a card floating where you were looking.
+const card = document.createElement("canvas"); card.width = 1024; card.height = 256;
+const cardTex = new THREE.CanvasTexture(card); cardTex.colorSpace = THREE.SRGBColorSpace;
+const cardMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: cardTex, transparent: true, depthTest: false, fog: false }));
+cardMesh.renderOrder = 10; cardMesh.visible = false; rig.add(cardMesh);
+let cardUntil = 0;
+function say(lines, { el = Math.max(-0.9, look.pitch - 0.12), seconds = 4, color = "#94a3b8" } = {}) {
+  if (!inVR()) return;
+  const c = card.getContext("2d");
+  c.clearRect(0, 0, 1024, 256); c.textAlign = "center"; c.fillStyle = color;
+  lines.forEach((l, i) => { c.font = `${i || lines.length === 1 ? 40 : "600 72"}px system-ui, sans-serif`; c.fillText(l, 512, 90 + i * 62, 1000); });
+  cardTex.needsUpdate = true;
+  cardMesh.position.set(...gazeVector(look.yaw, el)).multiplyScalar(1.6); cardMesh.rotation.set(el, look.yaw, 0, "YXZ");
+  cardMesh.visible = true; cardUntil = performance.now() + seconds * 1000;
+}
+function readHeadset(xrFrame, dt) {
+  const space = renderer.xr.getReferenceSpace(), pose = space && xrFrame.getViewerPose(space);
+  if (!pose) return;
+  Object.assign(look, headAngles(pose.transform.orientation));
+  const hands = [];
+  for (const s of xrFrame.session.inputSources) {
+    const p = s.handedness !== "none" && xrFrame.getPose(s.gripSpace ?? s.targetRaySpace, space);
+    if (p) hands.push([s.handedness, p.transform.position.y]);
+  }
+  hands.sort(); // left before right, whatever order they connected in
+  flap = flapper(hands.map((h) => h[1]), dt) || squeezing;
+}
+function standBySide() { // stand facing the strike, whichever way the player is really facing
+  const [x, y, z] = hunt.owl.pos, [mx, , mz] = hunt.mouse.pos, [dx, , dz] = hunt.owl.dir;
+  const cx = (x + mx) / 2, cz = (z + mz) / 2, d = 1.6 + hunt.result.dist * 0.7, a = Math.atan2(dx, dz) + 0.5;
+  const px = cx + Math.sin(a) * d, pz = cz + Math.cos(a) * d;
+  rig.position.set(px, Math.max(y, groundY(px, pz)) + 1.1, pz);
+  rig.rotation.y = a - look.yaw;
+  return -Math.atan2(rig.position.y - y, d) - 0.28; // just below the scene, for the card
+}
+async function enterVR() {
+  const audio = wakeAudio(); // both must begin inside the click
+  try {
+    const s = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["hand-tracking"] });
+    s.addEventListener("select", press);
+    s.addEventListener("squeezestart", () => { squeezing = true; });
+    s.addEventListener("squeezeend", () => { squeezing = false; });
+    s.addEventListener("end", () => { squeezing = flap = false; cardMesh.visible = false; rig.position.set(0, 0, 0); rig.rotation.y = 0; world.userData.grass.count = 26000; menu(); setTimeout(resize); });
+    world.userData.grass.count = 12000; // two eyes to draw
+    camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0);
+    await renderer.xr.setSession(s); await audio;
+    flapper = makeFlapper(); start();
+  } catch (e) { $("warn").textContent = `VR did not start: ${e.message}`; }
+}
+$("vr").onclick = enterVR;
+navigator.xr?.isSessionSupported?.("immersive-vr").then((ok) => { $("vr").hidden = $("vrhelp").hidden = !ok; }, () => {});
+
+// --- the hunt --------------------------------------------------------------------------------------------------------
+function start() {
+  hunt = newHunt((Math.random() * 2 ** 32) >>> 0);
+  if (!inVR()) { look.yaw = 0; look.pitch = -0.35; look.roll = 0; }
+  launch = flap = false; rig.position.set(0, 0, 0); rig.rotation.y = 0;
+  panel.hidden = true; panel.style.display = "none"; resultEl.hidden = true; goDark();
+  hint.textContent = "Listen. Turn your head. Click to take off.";
+  say(["Listen. Turn your head.", "Trigger or pinch to take off."]);
+}
+function reveal(r) {
+  downAt = performance.now();
+  session.push({ ears, dist: r.dist, caught: r.caught, right: r.aim.right, high: r.aim.high });
+  mouse.position.set(...hunt.mouse.pos); mouse.rotation.y = -hunt.mouse.heading;
+  owl.position.set(...hunt.owl.pos); owl.rotation.y = Math.atan2(-hunt.owl.dir[0], -hunt.owl.dir[2]);
+  setLine(pathLine, hunt.path);
+  setLine(missLine, [hunt.owl.pos, hunt.mouse.pos].map(([x, y, z]) => [x, y + 0.12, z]));
+  missLine.visible = !r.caught;
+  const title = r.caught ? "Caught it!" : `Missed by ${r.dist.toFixed(1)} m`, aim = `At take-off your aim was ${aimText(r.aim)}.`;
+  resultEl.innerHTML = `<b>${title}</b>${aim}`;
+  resultEl.hidden = false; hint.textContent = "Click to hunt again. Esc for the menu.";
+  renderer.domElement.style.visibility = "visible";
+  if (inVR()) { say([title, aim, "Trigger or pinch to hunt again."], { el: standBySide(), seconds: 3600, color: "#f8fafc" }); }
+}
+function menu() {
+  hunt = null; goDark(); panel.hidden = false; panel.style.display = ""; resultEl.hidden = true; hint.textContent = "";
+  document.exitPointerLock?.();
+  $("tally").textContent = ["owl", "human"].map((e) => {
+    const s = session.filter((x) => x.ears === e), avg = (k) => (s.reduce((t, x) => t + Math.abs(x[k]), 0) / s.length).toFixed(0);
+    return s.length ? `${e === "owl" ? "Owl" : "Human"} ears: ${s.filter((x) => x.caught).length} of ${s.length} caught. Average aim error ${avg("right")}° sideways, ${avg("high")}° in height.` : "";
+  }).filter(Boolean).join(" ");
+}
+$("go").onclick = async () => {
+  if (!(await wakeAudio()) && !warned) { warned = true; $("go").textContent = "Hunt anyway"; return; }
+  start(); capture();
+};
+
+function capture() {
+  try { const p = document.body.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* dragging still works */ }
+}
+const turn = (dx, dy) => {
+  look.yaw -= dx * 0.0022; look.pitch = Math.max(-1.5, Math.min(0.9, look.pitch - dy * 0.0022)); look.moved += Math.abs(dx) + Math.abs(dy);
+};
+addEventListener("pointerdown", (e) => {
+  if (!hunt || e.button !== 0) return;
+  look.dragging = true; look.moved = 0; look.x = e.clientX; look.y = e.clientY;
+});
+addEventListener("pointermove", (e) => {
+  if (!hunt) return;
+  if (document.pointerLockElement) turn(e.movementX, e.movementY);
+  else if (look.dragging) { turn(e.clientX - look.x, e.clientY - look.y); look.x = e.clientX; look.y = e.clientY; }
+});
+function press() {
+  if (hunt?.phase === "perched") launch = true;
+  else if (hunt?.phase === "down" && performance.now() - downAt > 900) { start(); if (!inVR()) capture(); }
+}
+addEventListener("pointerup", () => {
+  if (!hunt || !look.dragging) return;
+  look.dragging = false;
+  if (!document.pointerLockElement && look.moved > 6) return; // that was a look, not a click
+  press();
+});
+addEventListener("keydown", (e) => {
+  if (e.code === "Space" && hunt) { flap = true; e.preventDefault(); }
+  if (e.code === "Escape" && hunt) menu();
+});
+addEventListener("keyup", (e) => { if (e.code === "Space") flap = false; });
+addEventListener("blur", () => { flap = false; look.dragging = false; });
+
+let last = performance.now();
+function frame(now, xrFrame) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (xrFrame) {
+    readHeadset(xrFrame, dt);
+    cardMesh.visible = now < cardUntil;
+    renderer.render(scene, camera);
+  }
+  if (!ctx) return;
+  const t = ctx.currentTime, flying = hunt?.phase === "flying";
+  air.setTargetAtTime(hunt ? 0.05 : 0, t, 0.3);
+  rush.setTargetAtTime(flying ? 0.0012 * hunt.owl.speed ** 2 : 0, t, 0.08);
+  if (!hunt) return;
+  if (hunt.phase === "down") {
+    setMoonlight(Math.min(1, 0.02 + (performance.now() - downAt) / 900));
+    if (xrFrame) return; // a headset moves its own camera
+    const [x, y, z] = hunt.owl.pos, a = Math.atan2(hunt.owl.dir[0], hunt.owl.dir[2]) + 0.5 + (now - downAt) * 0.00012;
+    const d = 2.2 + Math.min(14, hunt.result.dist * 1.3), [mx, , mz] = hunt.mouse.pos;
+    const cx = (x + mx) / 2, cz = (z + mz) / 2;
+    camera.position.set(cx + Math.sin(a) * d, y + 0.5 + d * 0.5, cz + Math.cos(a) * d);
+    camera.lookAt(cx, y + 0.15, cz);
+    renderer.render(scene, camera);
+    return;
+  }
+  const events = step(hunt, { yaw: look.yaw, pitch: look.pitch, launch, flap }, dt);
+  launch = false;
+  prey.place(toHead(hunt.owl.pos, look.yaw, look.pitch, hunt.mouse.pos, look.roll), ears);
+  for (const e of events) {
+    if (e.type === "rustle") rustle(ctx, noise, prey.input);
+    if (e.type === "launch") { whoosh(ctx, noise, self, { peak: 0.25 }); hint.textContent = "Steer by looking. Space to flap."; }
+    if (e.type === "flap") whoosh(ctx, noise, self, { peak: 0.9 });
+    if (e.type === "strike") { whoosh(ctx, noise, self, { hz: 140, peak: 1, len: 0.3 }); reveal(e); }
+  }
+}
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>
