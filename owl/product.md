@@ -2,6 +2,8 @@
 
 browser acoustic hunting game where you play a barn owl catching a mouse in total darkness by ear, playable on desktop headphones or in a webxr vr headset.
 
+the question it exists to answer: can a person learn to find a sound's height through ordinary headphones? [unclear: no person has played it yet. how many hunts, and what fall in height aim error, would count as yes?]
+
 ## components
 
 - [hunt-simulation](components/hunt-simulation.md) - deterministic meadow hunt rules, head-frame ear geometry, asymmetric barn-owl binaural cue equations, wingbeat kinematics, and catch scoring
@@ -15,3 +17,5 @@ browser acoustic hunting game where you play a barn owl catching a mouse in tota
 ## constraints
 
 see [constraints.md](constraints.md)
+
+[unclear: the root `product.md` is a second spec of the same game, and `README.md` names it as the source. should it go, leaving `owl/` as the only one?]
