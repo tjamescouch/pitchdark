@@ -59,6 +59,7 @@
 <script type="module">
 import { newHunt, step, toHead, headAngles, gazeVector, makeFlapper, aimText, strikeText, watchStrike, groundY, FIELD_RADIUS, makeRng, newHeightTest, heightHead, heightScore, heightText, HEIGHT_TRIALS } from "./sim.mjs";
 import { MIN_SAMPLE_RATE, makeSource, noiseBuffer, rustle, whoosh, drone } from "./audio.mjs";
+import { makeOutput } from "./audio.mjs";
 
 const $ = (id) => document.getElementById(id);
 const panel = $("panel"), hint = $("hint"), resultEl = $("result");
@@ -71,9 +72,7 @@ let ctx, noise, prey, self, air, rush;
 async function wakeAudio() {
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: "interactive" });
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -6; limiter.ratio.value = 12;
-    limiter.connect(ctx.destination);
+    const limiter = makeOutput(ctx);
     noise = noiseBuffer(ctx);
     prey = makeSource(ctx, limiter);
     self = ctx.createGain(); self.connect(limiter);
@@ -393,7 +392,7 @@ function frame(now, xrFrame) {
   turnByKeys(dt);
   const events = step(hunt, { yaw: look.yaw, pitch: look.pitch, launch, flap }, dt);
   launch = false;
-  prey.place(toHead(hunt.owl.pos, look.yaw, look.pitch, hunt.mouse.pos, look.roll), ears);
+  prey.place(toHead(hunt.owl.pos, look.yaw, look.pitch, hunt.mouse.pos, look.roll), ears, undefined, hunt.owl.pos[1] - hunt.mouse.pos[1]);
   for (const e of events) {
     if (e.type === "rustle") rustle(ctx, noise, prey.input);
     if (e.type === "launch") { whoosh(ctx, noise, self, { peak: 0.25 }); hint.textContent = "Steer by looking. Space to flap."; }

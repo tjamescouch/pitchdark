@@ -52,6 +52,14 @@ describe("pitch dark", () => {
     }
   });
 
+  it("delays a rustle by its distance, and its bounce by the steepness", () => {
+    const { airPath } = sim;
+    assert.ok(Math.abs(airPath(34.3, 9).delay - 0.1) < 1e-12);
+    assert.ok(Math.abs(airPath(9, 9).echo - 0.08 / 343) < 1e-9, "straight above, the bounce goes 8 cm further");
+    const at = [0, 3, 6, 9].map((rise) => airPath(9, rise).echo);
+    assert.ok(at.every((e, i) => i === 0 || e > at[i - 1]) && at[0] < 2e-6, "a level listener hears both at once");
+  });
+
   it("can be won by ear alone, and not without the height cue", () => {
     const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
     const heard = seeds.filter((s) => play(s).caught).length;

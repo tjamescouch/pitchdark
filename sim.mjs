@@ -64,6 +64,16 @@ export function toHead(from, yaw, pitch, to, roll = 0) {
   };
 }
 
+const MOUSE_HEIGHT = 0.04; // as newHunt and step set it
+/**
+ * How a rustle dist away, and rise below the owl, travels to it. delay: seconds on the way, so closing in raises the pitch.
+ * echo: seconds later that its bounce off the ground arrives, as if from a second mouse just under the grass.
+ */
+export function airPath(dist, rise) {
+  const bounced = Math.sqrt(Math.max(0, dist * dist - rise * rise) + (rise + 2 * MOUSE_HEIGHT) ** 2);
+  return { delay: dist / SOUND_SPEED, echo: Math.max(0, bounced - dist) / SOUND_SPEED };
+}
+
 /** One ear's gain when it is db louder than the other. Both ears together always carry the same power. */
 const share = (db) => Math.sqrt(2 / (1 + 10 ** (-db / 10)));
 
