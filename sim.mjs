@@ -4,7 +4,7 @@ export const CATCH_RADIUS = 0.75;
 export const PERCH_HEIGHT = 9;
 export const HEARS_FLAP_WITHIN = 13;
 export const FIELD_RADIUS = 60;
-export const MAX_HEIGHT = 30; // above the ground under the owl
+const MAX_HEIGHT = 30; // above the ground under the owl
 const EAR_RADIUS = 0.0875, SOUND_SPEED = 343;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

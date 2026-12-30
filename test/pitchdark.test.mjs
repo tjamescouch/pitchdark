@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as sim from "../sim.mjs";
 
-const { newHunt, step, toHead, earCues, aimError, aimText, headAngles, makeFlapper, gazeVector, groundY, CATCH_RADIUS, FIELD_RADIUS, MAX_HEIGHT } = sim;
+const { newHunt, step, toHead, earCues, aimError, aimText, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
 const db = (a, b) => 20 * Math.log10(a / b);
 const DT = 1 / 60;
 
@@ -73,6 +73,7 @@ describe("pitch dark", () => {
   });
 
   it("keeps the mouse inside the field, and hopping", () => {
+    const { groundY, FIELD_RADIUS } = sim;
     for (let seed = 1; seed <= 40; seed++) {
       const h = newHunt(seed), a = seed * 0.7; let rustles = 0, far = 0;
       const x = Math.sin(a) * (FIELD_RADIUS - 0.05), z = -Math.cos(a) * (FIELD_RADIUS - 0.05);
@@ -91,6 +92,7 @@ describe("pitch dark", () => {
   });
 
   it("stops climbing 30 m above the ground, and can still fly level or dive there", () => {
+    const { groundY } = sim, MAX_HEIGHT = 30;
     const above = (h) => h.owl.pos[1] - groundY(h.owl.pos[0], h.owl.pos[2]);
     for (const pitch of [0.3, 0.9, 1.4, Math.PI / 2]) for (const dt of [1 / 90, DT, 1 / 20]) {
       const h = newHunt(5); let top = 0;
