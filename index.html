@@ -18,6 +18,8 @@
   button[aria-pressed="true"] { border-color: #fcd34d; color: #fcd34d; }
   #go { background: #fcd34d; color: #111827; border-color: #fcd34d; font-weight: 600; }
   #warn { color: #fca5a5; }
+  [aria-disabled="true"] { opacity: .45; cursor: default; }
+  [hidden] { display: none !important; }
   .dim { color: #94a3b8; font-size: .9rem; }
   #hint, #result { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none; padding: 0 16px; }
   #hint { bottom: 24px; color: #64748b; font-size: .9rem; }
@@ -28,7 +30,7 @@
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
 </head>
 <body>
-<div id="panel"><div>
+<div id="panel"><div id="menu">
   <h1>Pitch Dark</h1>
   <p>You are a barn owl. It is completely dark. Somewhere in the grass below you, a mouse is moving.</p>
   <p><b>Wear headphones.</b> Turn your head until the rustling is centred, then drop onto it.</p>
@@ -42,11 +44,20 @@
   <p id="warn" role="alert"></p>
   <p class="dim" id="picture" role="status"></p>
   <p class="dim" id="tally"></p>
+  <p class="dim">Can you hear height? <button id="height">Take the height test</button> <span id="heights"></span></p>
+</div>
+<div id="test" hidden>
+  <h1>Height test</h1>
+  <p>You will hear 40 rustles, all straight ahead. Each is a little above or below where you are looking. Say which, and guess if you are not sure.</p>
+  <p class="dim">Wear headphones. It uses owl ears and takes about two minutes. You get your score at the end. The up and down arrow keys work too.</p>
+  <p id="asking" hidden><button data-say="above">Above</button><button data-say="below">Below</button> <span id="count"></span></p>
+  <p id="score" role="status"></p>
+  <p><button id="begin">Begin</button><button id="leave">Back to the menu</button></p>
 </div></div>
 <div id="result" role="status" hidden></div>
 <div id="hint"></div>
 <script type="module">
-import { newHunt, step, toHead, headAngles, gazeVector, makeFlapper, aimText, strikeText, groundY, FIELD_RADIUS } from "./sim.mjs";
+import { newHunt, step, toHead, headAngles, gazeVector, makeFlapper, aimText, strikeText, groundY, FIELD_RADIUS, makeRng, newHeightTest, heightHead, heightScore, heightText, HEIGHT_TRIALS } from "./sim.mjs";
 import { MIN_SAMPLE_RATE, makeSource, noiseBuffer, rustle, whoosh, drone } from "./audio.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -90,6 +101,53 @@ for (const b of document.querySelectorAll("[data-ears]")) b.onclick = () => {
   ears = b.dataset.ears;
   for (const o of document.querySelectorAll("[data-ears]")) o.setAttribute("aria-pressed", String(o === b));
 };
+
+// --- the height test --------------------------------------------------------------------------------------------------
+const heightTests = [];
+let test = null, asking = false, nextRustle = 0;
+const mayAnswer = (yes) => { asking = yes; for (const b of document.querySelectorAll("[data-say]")) b.setAttribute("aria-disabled", String(!yes)); };
+function askNext(wait) {
+  mayAnswer(false);
+  nextRustle = setTimeout(() => {
+    const i = test.answers.length;
+    $("count").textContent = `${i + 1} of ${HEIGHT_TRIALS}`;
+    prey.place(heightHead(test.above[i]), "owl", 0);
+    rustle(ctx, noise, prey.input, ctx.currentTime + 0.06);
+    mayAnswer(true);
+  }, wait);
+}
+function answer(above) {
+  if (!asking) return;
+  test.answers.push(above);
+  if (test.answers.length < HEIGHT_TRIALS) return askNext(900); // long enough for this rustle to end
+  heightTests.push({ right: heightScore(test), hunts: session.length, owlHunts: session.filter((s) => s.ears === "owl").length });
+  endTest();
+  $("score").textContent = heightText(heightTests);
+  $("heights").textContent = `So far: ${heightTests.map((t) => `${t.right} of ${HEIGHT_TRIALS}`).join(", then ")}.`;
+  $("leave").focus();
+}
+function endTest() { clearTimeout(nextRustle); mayAnswer(false); test = null; $("asking").hidden = true; $("begin").hidden = false; $("leave").textContent = "Back to the menu"; }
+function showTest(open) {
+  endTest(); $("score").textContent = ""; $("menu").hidden = open; $("test").hidden = !open; $(open ? "begin" : "height").focus();
+}
+$("height").onclick = async () => {
+  await wakeAudio();
+  if (lowQuality()) $("warn").textContent += " The height test cannot run until then.";
+  else showTest(true);
+};
+$("begin").onclick = () => {
+  test = newHeightTest(makeRng((Math.random() * 2 ** 32) >>> 0));
+  $("score").textContent = $("count").textContent = ""; $("begin").hidden = true; $("asking").hidden = false; $("leave").textContent = "Stop";
+  document.querySelector("[data-say]").focus();
+  askNext(1200);
+};
+$("leave").onclick = () => showTest(false);
+for (const b of document.querySelectorAll("[data-say]")) b.onclick = () => answer(b.dataset.say === "above");
+addEventListener("keydown", (e) => {
+  if ($("test").hidden) return;
+  if (e.code === "Escape") showTest(false);
+  if (test && (e.code === "ArrowUp" || e.code === "ArrowDown")) { e.preventDefault(); if (!e.repeat) answer(e.code === "ArrowUp"); }
+});
 
 // --- the field, unlit until the strike ------------------------------------------------------------------------------
 // Three.js draws the field and drives the headset, and nothing else: until it loads, or if it never does, the ear test and

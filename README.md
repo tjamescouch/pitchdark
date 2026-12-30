@@ -28,6 +28,8 @@ Barn owls tell left from right mostly by which ear a sound reaches first. They t
 
 Pitch Dark gives you both cues. The height cue is exaggerated, because human ears never learned it. Whether people can learn it is the question the game exists to answer. You can switch to ordinary human ears to compare.
 
+The menu has a two-minute height test. Take it before your first hunt and again after 20 hunts, without closing the page, to see if you learned.
+
 Bluetooth headphones lose high-pitched sound while their microphone is in use. The game warns you when that happens.
 
 ## Spec

@@ -169,3 +169,33 @@ export function step(h, input, dt) {
   }
   return events;
 }
+
+// --- the height test: owl/constraints.md says why these numbers -------------------------------------------------------
+export const HEIGHT_TRIALS = 40, HEIGHT_PASS = 27, HEIGHT_HUNTS = 20, HEIGHT_RISE = 8;
+const TEN_DEGREES = Math.PI / 18;
+
+/** Which rustles are above. A fair coin each time, so the last ones cannot be worked out from the first. */
+export const newHeightTest = (rng) => ({ above: Array.from({ length: HEIGHT_TRIALS }, () => rng() < 0.5), answers: [] });
+/** Where a rustle is heard: straight ahead, 10 degrees above or below the gaze, as loud as at the perch. */
+export const heightHead = (above) => ({ right: 0, up: (above ? 1 : -1) * Math.sin(TEN_DEGREES), ahead: Math.cos(TEN_DEGREES), dist: PERCH_HEIGHT });
+export const heightScore = (test) => test.answers.filter((a, i) => a === test.above[i]).length;
+
+/**
+ * What the latest finished test shows, and no more than that. tests: { right, hunts, owlHunts } in the order taken, where
+ * the counts are hunts finished before it. Only the first test before any hunt and the first after 20 hunts with owl ears
+ * are compared: taking it again until it passes would find learning by luck.
+ */
+export function heightText(tests) {
+  const last = tests.at(-1), before = tests[0].hunts === 0 ? tests[0] : null, after = tests.find((t) => t.owlHunts >= HEIGHT_HUNTS);
+  const passed = last.right >= HEIGHT_PASS;
+  const score = `${last.right} of ${HEIGHT_TRIALS} right. Guessing gets about ${HEIGHT_TRIALS / 2}, and ${HEIGHT_PASS} is a pass. `
+    + (passed ? "You passed, which guessing does about 2% of the time." : "You did not pass, so this does not show that you hear height.");
+  if (last === before) {
+    return `${score} ${passed ? "You could do it before hunting, so a later test cannot show that you learned it."
+      : `To see if it can be learned, hunt ${HEIGHT_HUNTS} times with owl ears, then take the test again. Keep this page open: your score is not stored.`}`;
+  }
+  if (last !== after || !before || before.right >= HEIGHT_PASS) return score;
+  const rise = last.right - before.right;
+  if (passed && rise >= HEIGHT_RISE) return `${score} That is ${rise} more than before you hunted. By this test, you learned to hear height.`;
+  return `${score} Before you hunted you got ${before.right}. Learning needs a pass and at least ${HEIGHT_RISE} more right, so this does not show it.`;
+}
