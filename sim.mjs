@@ -1,9 +1,10 @@
-// Pitch Dark: rules only. No drawing, no sound, no clock, so tests can run it. Spec: product.md
+// Pitch Dark: rules only. No drawing, no sound, no clock, so tests can run it. Spec: owl/
 // Axes: +x east, +y up, yaw 0 looks toward -z, metres and seconds.
 export const CATCH_RADIUS = 0.75;
 export const PERCH_HEIGHT = 9;
 export const HEARS_FLAP_WITHIN = 13;
 export const FIELD_RADIUS = 60;
+export const MAX_HEIGHT = 30; // above the ground under the owl
 const EAR_RADIUS = 0.0875, SOUND_SPEED = 343;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -144,8 +145,13 @@ export function step(h, input, dt) {
     owl.pos[1] -= sink * dt;
     const r = Math.hypot(owl.pos[0], owl.pos[2]);
     if (r > FIELD_RADIUS) { owl.pos[0] *= FIELD_RADIUS / r; owl.pos[2] *= FIELD_RADIUS / r; }
-    h.path.push([...owl.pos]);
     const g = groundY(owl.pos[0], owl.pos[2]);
+    if (owl.pos[1] > g + MAX_HEIGHT) {
+      owl.pos[1] = g + MAX_HEIGHT;
+      const level = Math.hypot(owl.dir[0], owl.dir[2]);
+      if (owl.dir[1] > 0 && level > 1e-6) owl.dir = [owl.dir[0] / level, 0, owl.dir[2] / level]; // climb turns into level flight
+    }
+    h.path.push([...owl.pos]);
     if (owl.pos[1] <= g + 0.05) {
       owl.pos[1] = g + 0.05;
       h.phase = "down";
@@ -161,7 +167,9 @@ export function step(h, input, dt) {
   } else if ((mouse.next -= dt) <= 0) {
     mouse.next = 0.35 + h.rng() * 0.55;
     mouse.heading += (h.rng() - 0.5) * 1.6;
-    const x = mouse.pos[0] + Math.sin(mouse.heading) * 0.08, z = mouse.pos[2] - Math.cos(mouse.heading) * 0.08;
+    const hop = () => [mouse.pos[0] + Math.sin(mouse.heading) * 0.08, mouse.pos[2] - Math.cos(mouse.heading) * 0.08];
+    let [x, z] = hop();
+    if (Math.hypot(x, z) > FIELD_RADIUS) { mouse.heading = Math.atan2(-mouse.pos[0], mouse.pos[2]); [x, z] = hop(); } // turn back at the edge
     mouse.pos = [x, groundY(x, z) + 0.04, z];
     events.push({ type: "rustle" });
   }

@@ -32,7 +32,7 @@ Bluetooth headphones lose high-pitched sound while their microphone is in use. T
 
 ## Spec
 
-The game is built from [product.md](product.md), an [owl](https://github.com/tjamescouch/owl) spec.
+The game is built from [owl/](owl/product.md), an [owl](https://github.com/tjamescouch/owl) spec.
 
 ## Test
 
