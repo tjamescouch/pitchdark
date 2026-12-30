@@ -119,3 +119,7 @@ export const click = (selector) => `document.querySelector(${JSON.stringify(sele
 export const NO_THREE = ["*unpkg.com*"], NO_WEBGL = `HTMLCanvasElement.prototype.getContext = ((get) => function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); })(HTMLCanvasElement.prototype.getContext);`;
 /** Counts bursts of rustling: the only sounds the page makes with a 350 Hz high-pass. */
 export const COUNT_SOUNDS = `window.sounds = 0; { const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (!this.loop) sounds++; return start.apply(this, a); }; }`;
+
+// Drawn without a graphics card, so keep it quick: a small window, and few of the 26,000 blades of grass.
+export const SMALL = { width: 200, height: 150 };
+export const FEW_BLADES = `for (const name of ["drawArraysInstanced", "drawElementsInstanced"]) { const draw = WebGL2RenderingContext.prototype[name]; WebGL2RenderingContext.prototype[name] = function (...a) { a[a.length - 1] = Math.min(a.at(-1), 200); return draw.apply(this, a); }; }`;
