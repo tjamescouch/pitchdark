@@ -206,12 +206,13 @@ export function heightText(tests) {
   const last = tests.at(-1), before = tests[0].hunts === 0 ? tests[0] : null, after = tests.find((t) => t.owlHunts >= HEIGHT_HUNTS);
   const passed = last.right >= HEIGHT_PASS;
   const score = `${last.right} of ${HEIGHT_TRIALS} right. Guessing gets about ${HEIGHT_TRIALS / 2}, and ${HEIGHT_PASS} is a pass. `
-    + (passed ? "You passed, which guessing does about 2% of the time." : "You did not pass, so this does not show that you hear height.");
+    + (passed ? "You passed, which guessing does about 2% of the time." : "You did not pass, so this does not show that you hear height.")
+    + (before ? "" : " You had already hunted before your first test, so this visit cannot show learning. To find out, reload the page and take the test before your first hunt.");
   if (last === before) {
     return `${score} ${passed ? "You could do it before hunting, so a later test cannot show that you learned it."
       : `To see if it can be learned, hunt ${HEIGHT_HUNTS} times with owl ears, then take the test again. Keep this page open: your score is not stored.`}`;
   }
-  if (last !== after || !before || before.right >= HEIGHT_PASS) return score;
+  if (!before || last !== after || before.right >= HEIGHT_PASS) return score;
   const rise = last.right - before.right;
   if (passed && rise >= HEIGHT_RISE) return `${score} That is ${rise} more than before you hunted. By this test, you learned to hear height.`;
   return `${score} Before you hunted you got ${before.right}. Learning needs a pass and at least ${HEIGHT_RISE} more right, so this does not show it.`;

@@ -138,6 +138,8 @@ describe("pitch dark", () => {
     assert.match(heightText([t(20, 0), t(28, 20)]), learned);
     assert.match(heightText([t(26, 0)]), /did not pass.*hunt 20 times with owl ears/);
     assert.match(heightText([t(27, 0)]), /You passed.*cannot show that you learned/);
+    for (const tests of [[t(20, 1)], [t(30, 1)], [t(20, 1), t(40, 21)]]) assert.match(heightText(tests), /already hunted before your first test.*reload/);
+    assert.doesNotMatch(heightText([t(20, 0), t(28, 20)]) + heightText([t(20, 0)]), /already hunted/);
     for (const [why, tests] of Object.entries({
       "too few hunts": [t(20, 0), t(40, 19)], "hunts with human ears": [t(20, 0), t(40, 30, 19)], "a rise of 7": [t(20, 0), t(27, 20)],
       "no pass": [t(10, 0), t(26, 20)], "a first pass": [t(27, 0), t(40, 20)], "no test before hunting": [t(20, 1), t(40, 21)],
