@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { browser, noChrome, sleep, CALL_MODE, HEADSET } from "./browser.mjs";
+import { browser, noChrome, sleep, HEADSET } from "./browser.mjs";
 
 const text = (id) => `document.getElementById("${id}").textContent`;
 const click = (selector) => `document.querySelector(${JSON.stringify(selector)}).click()`;
@@ -50,7 +50,7 @@ describe("the page, in Chrome", { skip: noChrome, timeout: 120000 }, () => {
 
   it("holds the first hunt when headphones are in call mode, on the page and in VR", async () => {
     for (const [button, label] of [["go", "Hunt anyway"], ["vr", "Hunt in VR anyway"]]) {
-      const page = await chrome.open({ before: CALL_MODE + HEADSET });
+      const page = await chrome.open({ hz: 16000, before: HEADSET });
       await page.until(`!document.getElementById("vr").hidden`);
       await page.run(click(`#${button}`)); await sleep(300);
       assert.match(await page.run(text("warn")), /low-quality call mode/);

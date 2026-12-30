@@ -21,7 +21,7 @@ export async function browser() {
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const profile = mkdtempSync(join(tmpdir(), "pitchdark-"));
-  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--mute-audio", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--disable-audio-output", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   const gone = new Promise((r) => chrome.once("exit", r));
   const address = await new Promise((resolve, reject) => {
     let log = "";
@@ -39,8 +39,9 @@ export async function browser() {
   };
   const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => { waiting.set(++id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params, sessionId })); });
 
-  /** before: script run ahead of the page's own. block: URL patterns that fail to load. */
-  async function open({ before = "", block = [], width = 1280, height = 800, reducedMotion = false } = {}) {
+  /** hz: what the headphones run at, whatever this computer is really playing through. 16000 is Bluetooth call mode.
+   *  before: script run ahead of the page's own. block: URL patterns that fail to load. */
+  async function open({ hz = 48000, before = "", block = [], width = 1280, height = 800, reducedMotion = false } = {}) {
     const { targetId } = await send("Target.createTarget", { url: "about:blank" });
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
     const to = (method, params) => send(method, params, sessionId), complaints = [];
@@ -53,7 +54,8 @@ export async function browser() {
     await to("Network.setBlockedURLs", { urls: block });
     await to("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await to("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: reducedMotion ? "reduce" : "" }] });
-    if (before) await to("Page.addScriptToEvaluateOnNewDocument", { source: before });
+    const headphones = `window.AudioContext = class extends AudioContext { constructor(o) { super({ ...o, sampleRate: ${hz} }); } };`;
+    await to("Page.addScriptToEvaluateOnNewDocument", { source: headphones + before });
     const page = {
       complaints,
       async run(expression) { // as if inside a click, so sound and VR may start
@@ -86,8 +88,6 @@ export async function browser() {
   return { open, close };
 }
 
-/** Headphones in Bluetooth call mode. */
-export const CALL_MODE = `window.AudioContext = class extends AudioContext { constructor(o) { super({ ...o, sampleRate: 16000 }); } };`;
 
 /** Just enough of a headset for Three.js: one eye, looking level, drawing to the page's own canvas. fakeXR.pull() pulls the trigger. */
 export const HEADSET = `(() => {
