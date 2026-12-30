@@ -4,7 +4,7 @@ export const CATCH_RADIUS = 0.75;
 export const PERCH_HEIGHT = 9;
 export const HEARS_FLAP_WITHIN = 13;
 export const FIELD_RADIUS = 60;
-const EAR_RADIUS = 0.0875, SOUND_SPEED = 343, MOUSE_HEIGHT = 0.04;
+const EAR_RADIUS = 0.0875, SOUND_SPEED = 343;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -63,6 +63,7 @@ export function toHead(from, yaw, pitch, to, roll = 0) {
   };
 }
 
+const MOUSE_HEIGHT = 0.04;
 /**
  * How a rustle dist away, and rise below the owl, travels to it. delay: seconds on the way, so closing in raises the pitch.
  * echo: seconds later that its bounce off the ground arrives, as if from a second mouse just under the grass.
