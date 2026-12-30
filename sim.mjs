@@ -4,7 +4,7 @@ export const CATCH_RADIUS = 0.75;
 export const PERCH_HEIGHT = 9;
 export const HEARS_FLAP_WITHIN = 13;
 export const FIELD_RADIUS = 60;
-const EAR_RADIUS = 0.0875, SOUND_SPEED = 343;
+const EAR_RADIUS = 0.0875, SOUND_SPEED = 343, MOUSE_HEIGHT = 0.04;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -63,6 +63,15 @@ export function toHead(from, yaw, pitch, to, roll = 0) {
   };
 }
 
+/**
+ * How a rustle dist away, and rise below the owl, travels to it. delay: seconds on the way, so closing in raises the pitch.
+ * echo: seconds later that its bounce off the ground arrives, as if from a second mouse just under the grass.
+ */
+export function airPath(dist, rise) {
+  const bounced = Math.sqrt(Math.max(0, dist * dist - rise * rise) + (rise + 2 * MOUSE_HEIGHT) ** 2);
+  return { delay: dist / SOUND_SPEED, echo: Math.max(0, bounced - dist) / SOUND_SPEED };
+}
+
 /** One ear's gain when it is db louder than the other. Both ears together always carry the same power. */
 const share = (db) => Math.sqrt(2 / (1 + 10 ** (-db / 10)));
 
@@ -92,7 +101,7 @@ export function newHunt(seed) {
   return {
     rng, phase: "perched", t: 0,
     owl: { pos, dir: [0, 0, -1], speed: 0, flapT: 0 },
-    mouse: { pos: [x, groundY(x, z) + 0.04, z], heading: rng() * Math.PI * 2, frozen: 0, next: 0.6 },
+    mouse: { pos: [x, groundY(x, z) + MOUSE_HEIGHT, z], heading: rng() * Math.PI * 2, frozen: 0, next: 0.6 },
     path: [], aim: null, result: null,
   };
 }
@@ -164,7 +173,7 @@ export function step(h, input, dt) {
     mouse.next = 0.35 + h.rng() * 0.55;
     mouse.heading += (h.rng() - 0.5) * 1.6;
     const x = mouse.pos[0] + Math.sin(mouse.heading) * 0.08, z = mouse.pos[2] - Math.cos(mouse.heading) * 0.08;
-    mouse.pos = [x, groundY(x, z) + 0.04, z];
+    mouse.pos = [x, groundY(x, z) + MOUSE_HEIGHT, z];
     events.push({ type: "rustle" });
   }
   return events;

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as sim from "../sim.mjs";
 
-const { newHunt, step, toHead, earCues, aimError, aimText, strikeText, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
+const { newHunt, step, toHead, earCues, aimError, aimText, strikeText, headAngles, makeFlapper, airPath, gazeVector, CATCH_RADIUS } = sim;
 const db = (a, b) => 20 * Math.log10(a / b);
 const DT = 1 / 60;
 
@@ -49,6 +49,13 @@ describe("pitch dark", () => {
     for (const x of [c, r, u, d]) {
       assert.ok(Math.abs(x.highL ** 2 + x.highR ** 2 - 2) < 1e-9 && Math.abs(x.lowL ** 2 + x.lowR ** 2 - 2) < 1e-9, "direction never changes the total loudness");
     }
+  });
+
+  it("delays a rustle by its distance, and its bounce by the steepness", () => {
+    assert.ok(Math.abs(airPath(34.3, 9).delay - 0.1) < 1e-12);
+    assert.ok(Math.abs(airPath(9, 9).echo - 0.08 / 343) < 1e-9, "straight above, the bounce goes 8 cm further");
+    const at = [0, 3, 6, 9].map((rise) => airPath(9, rise).echo);
+    assert.ok(at.every((e, i) => i === 0 || e > at[i - 1]) && at[0] < 2e-6, "a level listener hears both at once");
   });
 
   it("can be won by ear alone, and not without the height cue", () => {

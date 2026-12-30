@@ -327,7 +327,7 @@ function frame(now, xrFrame) {
   }
   const events = step(hunt, { yaw: look.yaw, pitch: look.pitch, launch, flap }, dt);
   launch = false;
-  prey.place(toHead(hunt.owl.pos, look.yaw, look.pitch, hunt.mouse.pos, look.roll), ears);
+  prey.place(toHead(hunt.owl.pos, look.yaw, look.pitch, hunt.mouse.pos, look.roll), ears, undefined, hunt.owl.pos[1] - hunt.mouse.pos[1]);
   for (const e of events) {
     if (e.type === "rustle") rustle(ctx, noise, prey.input);
     if (e.type === "launch") { whoosh(ctx, noise, self, { peak: 0.25 }); hint.textContent = "Steer by looking. Space to flap."; }

@@ -1,16 +1,23 @@
 // Pitch Dark: sound. Everything is synthesised here; which ear gets what is decided by earCues in sim.mjs.
-import { earCues } from "./sim.mjs";
+import { earCues, airPath } from "./sim.mjs";
 
 export const SPLIT_HZ = 3500;
 /** Below this, a headset has no crisp top left to carry height. Bluetooth drops to 16000 while its microphone is on. */
 export const MIN_SAMPLE_RATE = 32000;
+/** How strongly grass throws a sound back, from 0 to 1. */
+const BOUNCE = 0.5;
 
 /** A sound source heard by one of two pairs of ears: "owl" (earCues) or "human" (the browser's HRTF panner). */
 export function makeSource(ctx, out) {
   const input = ctx.createGain(), air = ctx.createBiquadFilter(), level = ctx.createGain();
   const open = Math.min(16000, ctx.sampleRate * 0.49);
   air.type = "lowpass"; air.Q.value = 0; air.frequency.value = open;
-  input.connect(air).connect(level);
+  // The way through the air comes before the ears, so it is the same for both of them and leaves every ear cue alone.
+  const travel = ctx.createDelay(1), direct = ctx.createGain(), echo = ctx.createDelay(0.01), bounce = ctx.createGain();
+  bounce.gain.value = 0;
+  input.connect(travel).connect(direct).connect(air);
+  travel.connect(echo).connect(bounce).connect(air);
+  air.connect(level);
 
   const owl = ctx.createGain(), human = ctx.createGain();
   human.gain.value = 0;
@@ -40,12 +47,15 @@ export function makeSource(ctx, out) {
 
   return {
     input,
-    /** head: result of toHead. Pass glide 0 to jump at once. */
-    place(head, ears, glide = 0.012) {
+    /** head: result of toHead. Pass glide 0 to jump at once. rise: height above the sound, or null for no ground. */
+    place(head, ears, glide = 0.012, rise = null) {
       const c = earCues(head), now = ctx.currentTime;
       const set = (p, v) => { if (glide) p.setTargetAtTime(v, now, glide); else p.setValueAtTime(v, now); };
       set(L.d, c.delayL); set(R.d, c.delayR);
       set(L.l, c.lowL); set(R.l, c.lowR); set(L.h, c.highL); set(R.h, c.highR);
+      const path = airPath(head.dist, rise ?? 0), whole = rise === null ? 1 : 1 / Math.hypot(1, BOUNCE); // the bounce adds no loudness on average
+      set(direct.gain, whole); set(bounce.gain, rise === null ? 0 : BOUNCE * whole); set(echo.delayTime, path.echo);
+      if (glide) travel.delayTime.setTargetAtTime(path.delay, now, 0.05); else travel.delayTime.setValueAtTime(path.delay, now); // slower, so pitch slides
       const owlOn = ears !== "human";
       set(owl.gain, owlOn ? 1 : 0); set(human.gain, owlOn ? 0 : 1);
       set(air.frequency, owlOn ? Math.min(open, c.behindHz) : open);
