@@ -2,7 +2,7 @@
 
 browser acoustic hunting game where you play a barn owl catching a mouse in total darkness by ear, playable on desktop headphones or in a webxr vr headset.
 
-the question it exists to answer: can a person learn to find a sound's height through ordinary headphones? [unclear: no person has played it yet. how many hunts, and what fall in height aim error, would count as yes?]
+the question it exists to answer: can a person learn to find a sound's height through ordinary headphones? [not-implemented: no person has taken the [height test](constraints.md#height-test) that decides it]
 
 ## components
 
@@ -18,4 +18,4 @@ the question it exists to answer: can a person learn to find a sound's height th
 
 see [constraints.md](constraints.md)
 
-[unclear: the root `product.md` is a second spec of the same game, and `README.md` names it as the source. should it go, leaving `owl/` as the only one?]
+`owl/` is the source of truth for this game. the root `product.md` is one line pointing here, and `README.md` names `owl/` as the spec [not-implemented: the root file is still an older spec, and the readme still names it]

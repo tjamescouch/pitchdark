@@ -16,7 +16,7 @@ deterministic meadow hunt physics, head-relative coordinate projection, asymmetr
 - detect VR wingbeats (`makeFlapper`) strictly when both hands sweep downward faster than `1.1 m/s` simultaneously, re-arming only after both hands slow above `-0.2 m/s` so single-arm motion or slow arm lowering never triggers a false flap
 - advance perched launch, gaze-steered glide, wingflap speed boosts (`+1.6 m/s`, freezing the mouse for `2.2 s` if within `13 m`), mouse grass-rustle steps (`8 cm` hops, none while frozen, the first `0.6 s` into the hunt), and ground impact (`<= 0.75 m` between owl and mouse, measured level, scores a catch)
 - model wind-rustled grass ambience and multi-prey distraction decoys (crickets, distant voles, wind gusts across the meadow) so hunters separate target rustles from background acoustic clutter [not-implemented: multi-source meadow acoustic clutter with wind-rustled grass and decoy crickets]
-- adapt vertical asymmetric ear exaggeration progressively toward biological barn-owl sensitivity (`~0.3 dB/deg`) [unclear: which source gives that figure?] across a multi-hunt human perceptual learning staircase [not-implemented: adaptive vertical-cue staircase measuring human elevation localization learning curves]
+- adapt vertical asymmetric ear exaggeration progressively toward biological barn-owl sensitivity (`~0.3 dB/deg`) (unsourced: nothing in this repository supports the figure) across a multi-hunt human perceptual learning staircase [not-implemented: adaptive vertical-cue staircase measuring human elevation localization learning curves]
 
 ## interfaces
 
@@ -28,7 +28,8 @@ exposes:
 
 - the same seed, inputs and time steps give the same path and the same result
 - a glide on a fixed gaze always ends: without flapping the owl is down within `18 s`, whichever way it looks
-- flapping without pause keeps the owl up for as long as it lasts, and climbing without limit if it looks up [unclear: should wingbeats tire the owl, or height be capped?]
+- wingbeats never tire the owl: flapping without pause keeps it up for as long as it lasts
+- the owl never rises more than `30 m` above the ground under it (proposed height); there it stops climbing and can still fly level or dive [not-implemented: it climbs without limit while it flaps and looks up]
 - a sound source straight ahead (`right = 0, up = 0, ahead = 1`) produces identical left and right delays, low-band gains, and high-band gains
 - pure elevation changes (`right = 0`) leave interaural time delay and low-band gains unchanged while shifting high-band balance (`> +10 dB` at `up = +0.5`, `< -10 dB` at `up = -0.5`)
 - constant binaural power holds across every direction: `lowL^2 + lowR^2 == 2` and `highL^2 + highR^2 == 2` within `1e-9`

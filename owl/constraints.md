@@ -17,6 +17,14 @@ acoustic honesty, visual darkness, privacy, stack, and verification rules for pi
 - the ear test and the hunt still run when Three.js cannot be loaded or WebGL is unavailable, with the result in words only [not-implemented: the page imports Three.js before any button is wired, so without it nothing on the page works]
 - keep `sim.mjs` `100%` free of DOM, WebGL, Web Audio, and wall-clock dependencies so the same seed, inputs and time steps give the same hunt, path included
 
+## height test
+
+proposed, not yet tried on anyone:
+
+- one person, wearing headphones with `owl` ears on, hears `40` rustles, each straight ahead but `10` degrees above or below the gaze at random, and says which. no head turning, and no answer is marked right or wrong until the end [not-implemented: the page has no such test]
+- guessing gets `20`. `27` or more is a pass, which a guesser reaches about `2%` of the time
+- hearing height was learned if the person fails before their first hunt and passes after `20` hunts. passing the first time shows the cue is heard, not that it was learned
+
 ## verification and licensing
 
 - run `npm test` (`node --test test/*.test.mjs`) to verify head-frame coordinates, constant-power binaural ear cues, the [ear-only catch rates](components/hunt-simulation.md#invariants), flap-induced mouse freezing, VR head-roll quaternion extraction, two-arm wingbeat counting, and zero-storage/darkness invariants
