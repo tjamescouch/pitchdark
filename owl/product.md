@@ -18,4 +18,4 @@ the question it exists to answer: can a person learn to find a sound's height th
 
 see [constraints.md](constraints.md)
 
-`owl/` is the source of truth for this game. the root `product.md` is one line pointing here, and `README.md` names `owl/` as the spec [not-implemented: the root file is still an older spec, and the readme still names it]
+`owl/` is the source of truth for this game. the root `product.md` is one line pointing here, and `README.md` names `owl/` as the spec.

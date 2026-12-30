@@ -72,6 +72,55 @@ describe("pitch dark", () => {
     assert.ok(run(true).frozen > 0 && run(true).rustles < run(false).rustles + 1);
   });
 
+  it("keeps the mouse inside the field, and hopping", () => {
+    const { groundY, FIELD_RADIUS } = sim;
+    for (let seed = 1; seed <= 40; seed++) {
+      const h = newHunt(seed), a = seed * 0.7; let rustles = 0, far = 0;
+      const x = Math.sin(a) * (FIELD_RADIUS - 0.05), z = -Math.cos(a) * (FIELD_RADIUS - 0.05);
+      h.mouse.pos = [x, groundY(x, z) + 0.04, z]; h.mouse.heading = a; // at the edge, facing out
+      for (let i = 0; i < 60 * 60; i++) {
+        const [px, , pz] = h.mouse.pos;
+        if (step(h, { yaw: 0, pitch: 0 }, DT).some((e) => e.type === "rustle")) {
+          rustles++;
+          assert.ok(Math.abs(Math.hypot(h.mouse.pos[0] - px, h.mouse.pos[2] - pz) - 0.08) < 1e-9, "every rustle is still an 8 cm hop");
+        }
+        far = Math.max(far, Math.hypot(h.mouse.pos[0], h.mouse.pos[2]));
+      }
+      assert.ok(far <= FIELD_RADIUS, `seed ${seed}: the mouse got ${far} m out`);
+      assert.ok(rustles > 60, "the edge does not silence it");
+    }
+  });
+
+  it("stops climbing 30 m above the ground, and can still fly level or dive there", () => {
+    const { groundY } = sim, MAX_HEIGHT = 30;
+    const above = (h) => h.owl.pos[1] - groundY(h.owl.pos[0], h.owl.pos[2]);
+    for (const pitch of [0.3, 0.9, 1.4, Math.PI / 2]) for (const dt of [1 / 90, DT, 1 / 20]) {
+      const h = newHunt(5); let top = 0;
+      const fly = (seconds, look) => { for (let i = 0; i < seconds / dt; i++) { step(h, { yaw: i * dt * 0.2, flap: true, ...look }, dt); top = Math.max(top, above(h)); } };
+      step(h, { yaw: 0, pitch, launch: true }, dt);
+      fly(60, { pitch });
+      assert.ok(top <= MAX_HEIGHT + 1e-9, `looking up ${pitch}: reached ${top} m`);
+      if (pitch > 1) continue; // too steep to get this high: only the limit matters
+      assert.ok(top > MAX_HEIGHT - 0.01, `looking up ${pitch}: only reached ${top} m`);
+      assert.ok(h.path.every(([x, y, z]) => y - groundY(x, z) <= MAX_HEIGHT + 1e-9), "nor does the drawn path");
+      const from = h.owl.pos.slice(); fly(2, { yaw: 0, pitch: 0 });
+      assert.ok(Math.hypot(h.owl.pos[0] - from[0], h.owl.pos[2] - from[2]) > 5 && above(h) > MAX_HEIGHT - 3, "level flight goes on");
+      fly(20, { pitch: -1.5, flap: false });
+      assert.equal(h.phase, "down", "a dive still ends in the grass");
+    }
+  });
+
+  it("turns a climb into level flight at the limit", () => {
+    const { groundY } = sim, h = newHunt(5), look = { yaw: 0.4, pitch: 0.9, flap: true };
+    step(h, { ...look, launch: true }, DT);
+    for (let i = 0; i < 60 * 60 && h.owl.pos[1] < groundY(h.owl.pos[0], h.owl.pos[2]) + 30 - 1e-9; i++) step(h, look, DT);
+    assert.equal(h.phase, "flying");
+    assert.equal(h.owl.dir[1], 0, "no climb is left");
+    assert.ok(Math.abs(Math.hypot(...h.owl.dir) - 1) < 1e-9 && Math.abs(Math.atan2(-h.owl.dir[0], -h.owl.dir[2]) - 0.4) < 1e-6, "and it flies on the same way");
+    step(h, { ...look, pitch: -0.5, flap: false }, DT);
+    assert.ok(h.owl.dir[1] < 0, "looking down dives at once");
+  });
+
   it("reads a headset's turn, nod and tilt", () => {
     const mul = (a, b) => ({
       w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z, x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
