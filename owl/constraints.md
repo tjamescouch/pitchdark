@@ -23,7 +23,7 @@ proposed, not yet tried on anyone:
 
 - one person, wearing headphones with `owl` ears on, hears `40` rustles, each straight ahead but `10` degrees above or below the gaze at random, and says which. no head turning, and no answer is marked right or wrong until the end [not-implemented: the page has no such test]
 - guessing gets `20`. `27` or more is a pass, which a guesser reaches about `2%` of the time
-- hearing height was learned if the person fails before their first hunt and passes after `20` hunts. passing the first time shows the cue is heard, not that it was learned
+- hearing height was learned if the person fails before their first hunt and passes after `20` hunts, with at least `8` more right answers than the first time. a rise of `8` comes by luck alone about `5%` of the time or less. passing the first time shows the cue is heard, not that it was learned
 
 ## verification and licensing
 
