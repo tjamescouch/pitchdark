@@ -21,9 +21,13 @@ acoustic honesty, visual darkness, privacy, stack, and verification rules for pi
 
 proposed, not yet tried on anyone:
 
-- one person, wearing headphones with `owl` ears on, hears `40` rustles, each straight ahead but `10` degrees above or below the gaze at random, and says which. no head turning, and no answer is marked right or wrong until the end [not-implemented: the page has no such test]
+- one person, wearing headphones with `owl` ears on, hears `40` rustles, each straight ahead but `10` degrees above or below the gaze at random, and says which. no head turning, and no answer is marked right or wrong until the end
+- the test is on the menu and works by keyboard alone. each rustle plays once and waits for an answer. `Esc` or `Stop` gives the test up, and it then counts for nothing
+- the test does not start while headphones run below `32 kHz`, which cannot carry the whole cue (decided in review)
 - guessing gets `20`. `27` or more is a pass, which a guesser reaches about `2%` of the time
 - hearing height was learned if the person fails before their first hunt and passes after `20` hunts, with at least `8` more right answers than the first time. a rise of `8` comes by luck alone about `5%` of the time or less. passing the first time shows the cue is heard, not that it was learned
+- learning is judged from two tests only: the first one finished before any hunt, and the first one finished after `20` hunts with `owl` ears. repeating the test until it passes would find learning by luck (both the first-test rule and counting only `owl` hunts were decided in review)
+- both scores live only in the page, so both tests need the same visit. the page says so, and asks for the first test before the first hunt. after a hunt with no test before it, every score says that this visit cannot show learning, and how to start again
 
 ## verification and licensing
 

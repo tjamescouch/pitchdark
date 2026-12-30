@@ -8,6 +8,7 @@ import * as sim from "../sim.mjs";
 const { newHunt, step, toHead, earCues, aimError, aimText, strikeText, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
 const db = (a, b) => 20 * Math.log10(a / b);
 const DT = 1 / 60;
+const { newHeightTest, heightHead, heightScore, heightText, makeRng, HEIGHT_TRIALS, HEIGHT_PASS, HEIGHT_RISE } = sim;
 
 /** Hunts using only what the two ears receive: never reads the mouse's position. */
 function listen(h, look) {
@@ -156,6 +157,43 @@ describe("pitch dark", () => {
     assert.equal(strikeText({ caught: false, dist: 3.14 }), "Missed by 3.1 m");
     const r = play(9);
     assert.equal(r.caught, r.dist <= CATCH_RADIUS);
+  });
+
+  it("tests height alone: 40 fair rustles that differ only in the height cue", () => {
+    const up = earCues(heightHead(true)), down = earCues(heightHead(false));
+    assert.ok(Math.abs(db(up.highR, up.highL) - 9.24) < 0.01 && Math.abs(db(down.highR, down.highL) + 9.24) < 0.01, "10 degrees each way");
+    for (const c of [up, down]) assert.ok(c.delayL === 0 && c.delayR === 0 && c.lowL === c.lowR && c.behindHz === 16000);
+    const tests = Array.from({ length: 2000 }, (_, i) => newHeightTest(makeRng(i)));
+    assert.ok(tests.every((t) => t.above.length === 40));
+    const share = tests.flatMap((t) => t.above).filter(Boolean).length / 80000;
+    assert.ok(Math.abs(share - 0.5) < 0.01, `${share} are above`);
+    const always = tests.map((t) => heightScore({ ...t, answers: t.above.map(() => true) }));
+    assert.ok(always.filter((n) => n >= HEIGHT_PASS).length / 2000 < 0.03, "one answer throughout does no better than guessing");
+    assert.equal(heightScore({ ...tests[0], answers: tests[0].above }), 40);
+  });
+
+  it("has a pass mark and a rise that luck rarely reaches", () => {
+    const choose = (n, k) => { let c = 1; for (let i = 0; i < k; i++) c = (c * (n - i)) / (i + 1); return c; };
+    const p = (k, q) => choose(HEIGHT_TRIALS, k) * q ** k * (1 - q) ** (HEIGHT_TRIALS - k), all = Array.from({ length: HEIGHT_TRIALS + 1 }, (_, k) => k);
+    assert.ok(Math.abs(all.filter((k) => k >= HEIGHT_PASS).reduce((t, k) => t + p(k, 0.5), 0) - 0.02) < 0.002);
+    for (let q = 0.5; q < 1; q += 0.01) {
+      const luck = all.reduce((t, a) => t + all.filter((b) => b - a >= HEIGHT_RISE).reduce((u, b) => u + p(a, q) * p(b, q), 0), 0);
+      assert.ok(luck < 0.055, `a listener right ${q} of the time rises by luck ${luck}`);
+    }
+  });
+
+  it("claims learning only for a failed first test and a clear pass after 20 owl hunts", () => {
+    const t = (right, hunts, owlHunts = hunts) => ({ right, hunts, owlHunts }), learned = /you learned/;
+    assert.match(heightText([t(20, 0), t(28, 20)]), learned);
+    assert.match(heightText([t(26, 0)]), /did not pass.*hunt 20 times with owl ears/);
+    assert.match(heightText([t(27, 0)]), /You passed.*cannot show that you learned/);
+    for (const tests of [[t(20, 1)], [t(30, 1)], [t(20, 1), t(40, 21)]]) assert.match(heightText(tests), /already hunted before your first test.*reload/);
+    assert.doesNotMatch(heightText([t(20, 0), t(28, 20)]) + heightText([t(20, 0)]), /already hunted/);
+    for (const [why, tests] of Object.entries({
+      "too few hunts": [t(20, 0), t(40, 19)], "hunts with human ears": [t(20, 0), t(40, 30, 19)], "a rise of 7": [t(20, 0), t(27, 20)],
+      "no pass": [t(10, 0), t(26, 20)], "a first pass": [t(27, 0), t(40, 20)], "no test before hunting": [t(20, 1), t(40, 21)],
+      "a second try": [t(20, 0), t(20, 20), t(40, 21)],
+    })) assert.doesNotMatch(heightText(tests), learned, why);
   });
 
   it("keeps the owl and the mouse in the picture after any miss", () => {
