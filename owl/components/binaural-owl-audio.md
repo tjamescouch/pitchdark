@@ -4,15 +4,15 @@ procedural web audio synthesizer and `3500 hz` split-band barn-owl / human hrtf 
 
 ## state
 
-- Web Audio graph state: `2 s` white-noise buffer, dynamics-compressor output limiter (`-6 dB` threshold, `12:1` ratio), distance attenuation gain (`min(3, 9 / max(1, dist))`), rear-shadow low-pass filter, dual-cascaded `3500 Hz` low-pass and high-pass crossover filters (`SPLIT_HZ = 3500`), per-ear sub-band gains and interaural delay lines (`owl` mode), and parallel Web Audio `HRTF` panner (`human` comparison mode)
+- Web Audio graph state: `2 s` white-noise buffer, dynamics-compressor output limiter (`-6 dB` threshold, `12:1` ratio), distance gain (`9 / dist`, so `1` at `9 m`, never above `3`), rear-shadow low-pass filter, dual-cascaded `3500 Hz` low-pass and high-pass crossover filters (`SPLIT_HZ = 3500`), per-ear sub-band gains and interaural delay lines (`owl` mode), and parallel Web Audio `HRTF` panner (`human` comparison mode)
 - continuous ambient noise generators: `260 Hz` low-pass night-air drone and `900 Hz` airspeed-squared glide rush
 
 ## capabilities
 
-- synthesize broadband dry-grass prey rustles (`4..8` short `18..68 ms` high-passed crackles above `350 Hz` carrying energy across both `< 3500 Hz` azimuth and `> 3500 Hz` elevation bands)
-- synthesize centered owl self-sounds (`420 Hz` bandpass launch and wingflap whooshes, `140 Hz` ground-strike thud, night-air ambience, and speed-dependent glide wind rush)
+- synthesize broadband dry-grass prey rustles (`4..8` short `18..68 ms` high-passed crackles above `350 Hz` carrying energy on both sides of `3500 Hz`, because each ear cue needs its own band)
+- synthesize the owl's own sounds, equal in both ears and never spatialized (`420 Hz` bandpass launch and wingflap whooshes, `140 Hz` ground-strike thud, night-air ambience, and speed-dependent glide wind rush)
 - spatialize prey sounds smoothly (`12 ms` time constant, or instant `0 ms` jump for calibration previews) through either asymmetric barn-owl split-band delay/level cues or the browser's standard human `HRTF` panner
-- inspect `AudioContext.sampleRate` against `MIN_SAMPLE_RATE` (`32000 Hz`) to detect Bluetooth hands-free call mode (`16000 Hz`, which strips frequencies above `3500 Hz` needed for elevation hearing)
+- inspect `AudioContext.sampleRate` against `MIN_SAMPLE_RATE` (`32000 Hz`) to detect Bluetooth hands-free call mode (`16000 Hz`, which cannot carry anything above `8000 Hz` and so loses most of the band that height is heard in)
 - model speed-of-sound (`343 m/s`) radial Doppler shift and ground-plane acoustic reflection comb filtering during steep high-speed stoops [not-implemented: stoop Doppler pitch shift and ground-reflection acoustic comb filtering]
 
 ## interfaces
@@ -27,5 +27,8 @@ depends on:
 
 ## invariants
 
+- a wingbeat is louder than any glide: its peak gain is `0.9`, against `0.0012 * speed^2` for the glide rush, which stays below `0.3` at any speed the owl can reach
+- in `owl` mode a sound more than about `136` degrees from the gaze is low-passed below `3500 Hz`, down to `1920 Hz` directly behind, so height is heard by facing the sound
+- in `human` mode none of the owl cues apply: no split-band levels, no added delay, no rear shadow. distance gain is the same in both
 - all game audio is synthesized procedurally in memory with zero external audio asset fetches
 - whenever `AudioContext.sampleRate < 32000`, `wakeAudio` returns `false` so the UI warns the listener before starting a hunt
