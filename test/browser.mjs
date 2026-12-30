@@ -82,8 +82,12 @@ export async function browser() {
     return page;
   }
   async function close() {
-    chrome.kill(); await gone; chrome.stderr.destroy(); ws.close(); server.close();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    send("Browser.close").catch(() => {}); // lets its helper processes finish writing first
+    await Promise.race([gone, sleep(5000)]); chrome.kill(); await gone; chrome.stderr.destroy(); ws.close(); server.close();
+    for (let i = 0; i < 50; i++) {
+      try { return rmSync(profile, { recursive: true, force: true }); } catch { await sleep(100); } // a helper is still writing
+    }
+    console.warn(`left behind: ${profile}`);
   }
   return { open, close };
 }
