@@ -63,7 +63,7 @@ export function toHead(from, yaw, pitch, to, roll = 0) {
   };
 }
 
-const MOUSE_HEIGHT = 0.04;
+const MOUSE_HEIGHT = 0.04; // as newHunt and step set it
 /**
  * How a rustle dist away, and rise below the owl, travels to it. delay: seconds on the way, so closing in raises the pitch.
  * echo: seconds later that its bounce off the ground arrives, as if from a second mouse just under the grass.
@@ -102,7 +102,7 @@ export function newHunt(seed) {
   return {
     rng, phase: "perched", t: 0,
     owl: { pos, dir: [0, 0, -1], speed: 0, flapT: 0 },
-    mouse: { pos: [x, groundY(x, z) + MOUSE_HEIGHT, z], heading: rng() * Math.PI * 2, frozen: 0, next: 0.6 },
+    mouse: { pos: [x, groundY(x, z) + 0.04, z], heading: rng() * Math.PI * 2, frozen: 0, next: 0.6 },
     path: [], aim: null, result: null,
   };
 }
@@ -174,7 +174,7 @@ export function step(h, input, dt) {
     mouse.next = 0.35 + h.rng() * 0.55;
     mouse.heading += (h.rng() - 0.5) * 1.6;
     const x = mouse.pos[0] + Math.sin(mouse.heading) * 0.08, z = mouse.pos[2] - Math.cos(mouse.heading) * 0.08;
-    mouse.pos = [x, groundY(x, z) + MOUSE_HEIGHT, z];
+    mouse.pos = [x, groundY(x, z) + 0.04, z];
     events.push({ type: "rustle" });
   }
   return events;
