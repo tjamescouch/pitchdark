@@ -47,7 +47,7 @@
 <div id="hint"></div>
 <script type="module">
 import { newHunt, step, toHead, headAngles, gazeVector, makeFlapper, aimText, strikeText, watchStrike, groundY, FIELD_RADIUS } from "./sim.mjs";
-import { MIN_SAMPLE_RATE, makeSource, noiseBuffer, rustle, whoosh, drone } from "./audio.mjs";
+import { MIN_SAMPLE_RATE, makeOutput, makeSource, noiseBuffer, rustle, whoosh, drone } from "./audio.mjs";
 
 const $ = (id) => document.getElementById(id);
 const panel = $("panel"), hint = $("hint"), resultEl = $("result");
@@ -60,9 +60,7 @@ let ctx, noise, prey, self, air, rush;
 async function wakeAudio() {
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: "interactive" });
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -6; limiter.ratio.value = 12;
-    limiter.connect(ctx.destination);
+    const limiter = makeOutput(ctx);
     noise = noiseBuffer(ctx);
     prey = makeSource(ctx, limiter);
     self = ctx.createGain(); self.connect(limiter);
