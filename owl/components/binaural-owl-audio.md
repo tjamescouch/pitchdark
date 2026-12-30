@@ -29,9 +29,9 @@ depends on:
 ## perceptions
 
 - the ground reflection sounds natural. [not-implemented: nobody has listened yet]
-  - judges: 5 listeners with headphones
-  - asked: "which sounds more natural, or are they the same?", after the same hunt with and without the reflection, in random order, without being told which is which
-  - passes: 4 or more find the one with it at least as natural (judges, question and pass mark decided in review)
+  - judges: 5 listeners with headphones, each hearing 4 different hunts
+  - asked: "which sounds more natural?", after each hunt is played with and without the reflection, in random order, without being told which is which. they must choose one: "the same" is not an answer
+  - passes: the one with the reflection is chosen at least 15 times out of 20. coin tosses would do that about 2% of the time, but one listener's 4 choices are not fully independent, so the real chance of passing by luck may be higher (judges, question and pass mark decided in review)
 
 ## invariants
 
