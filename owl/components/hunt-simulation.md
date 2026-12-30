@@ -21,8 +21,9 @@ deterministic meadow hunt physics, head-relative coordinate projection, asymmetr
 ## interfaces
 
 exposes:
+- [height test](../constraints.md#height-test) rules `newHeightTest`, `heightHead`, `heightScore`, and `heightText`
 - constants `CATCH_RADIUS` (`0.75`), `PERCH_HEIGHT` (`9`), `HEARS_FLAP_WITHIN` (`13`), `FIELD_RADIUS` (`60`)
-- pure functions `makeRng`, `groundY`, `gazeVector`, `headAngles`, `makeFlapper`, `toHead`, `earCues`, `newHunt`, `aimError`, `aimText`, `strikeText`, `step`, and the [height test](../constraints.md#height-test) rules `newHeightTest`, `heightHead`, `heightScore`, `heightText`
+- pure functions `makeRng`, `groundY`, `gazeVector`, `headAngles`, `makeFlapper`, `toHead`, `earCues`, `newHunt`, `aimError`, `aimText`, `strikeText`, and `step`
 
 ## invariants
 

@@ -5,9 +5,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as sim from "../sim.mjs";
 
-const { newHunt, step, toHead, earCues, aimError, aimText, strikeText, newHeightTest, heightHead, heightScore, heightText, makeRng, HEIGHT_TRIALS, HEIGHT_PASS, HEIGHT_RISE, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
+const { newHunt, step, toHead, earCues, aimError, aimText, strikeText, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
 const db = (a, b) => 20 * Math.log10(a / b);
 const DT = 1 / 60;
+const { newHeightTest, heightHead, heightScore, heightText, makeRng, HEIGHT_TRIALS, HEIGHT_PASS, HEIGHT_RISE } = sim;
 
 /** Hunts using only what the two ears receive: never reads the mouse's position. */
 function listen(h, look) {
