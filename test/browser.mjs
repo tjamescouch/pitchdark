@@ -95,8 +95,8 @@ export const HEADSET = `(() => {
     inverse: { matrix: new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,-y,0,1]) } });
   const f = 1 / Math.tan(0.7), projectionMatrix = new Float32Array([f,0,0,0, 0,f,0,0, 0,0,-1,-1, 0,0,-0.2,0]);
   window.fakeXR = { asked: 0, said: [], head: { x: 0, y: 0, z: 0, w: 1 }, pull() { this.session.dispatchEvent(new Event("select")); } };
-  const write = CanvasRenderingContext2D.prototype.fillText; // the card is the only canvas text on the page
-  CanvasRenderingContext2D.prototype.fillText = function (t, ...rest) { fakeXR.said.push(t); return write.call(this, t, ...rest); };
+  const write = CanvasRenderingContext2D.prototype.fillText; // the card, and the marker drawn once while the page loads
+  CanvasRenderingContext2D.prototype.fillText = function (t, ...rest) { if (t !== "mouse") fakeXR.said.push(t); return write.call(this, t, ...rest); };
   window.XRWebGLLayer = class { constructor(s, gl) { this.framebuffer = null; this.framebufferWidth = gl.drawingBufferWidth; this.framebufferHeight = gl.drawingBufferHeight; }
     getViewport() { return { x: 0, y: 0, width: this.framebufferWidth, height: this.framebufferHeight }; } };
   WebGL2RenderingContext.prototype.makeXRCompatible = async () => {};
