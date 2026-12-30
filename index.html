@@ -47,7 +47,8 @@
 <div id="hint"></div>
 <script type="module">
 import { newHunt, step, toHead, headAngles, gazeVector, makeFlapper, aimText, strikeText, watchStrike, groundY, FIELD_RADIUS } from "./sim.mjs";
-import { MIN_SAMPLE_RATE, makeOutput, makeSource, noiseBuffer, rustle, whoosh, drone } from "./audio.mjs";
+import { MIN_SAMPLE_RATE, makeSource, noiseBuffer, rustle, whoosh, drone } from "./audio.mjs";
+import { makeOutput } from "./audio.mjs";
 
 const $ = (id) => document.getElementById(id);
 const panel = $("panel"), hint = $("hint"), resultEl = $("result");
