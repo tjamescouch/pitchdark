@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as sim from "../sim.mjs";
 
-const { newHunt, step, toHead, earCues, aimError, aimText, strikeText, headAngles, makeFlapper, airPath, gazeVector, CATCH_RADIUS } = sim;
+const { newHunt, step, toHead, earCues, aimError, aimText, strikeText, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
 const db = (a, b) => 20 * Math.log10(a / b);
 const DT = 1 / 60;
 
@@ -52,6 +52,7 @@ describe("pitch dark", () => {
   });
 
   it("delays a rustle by its distance, and its bounce by the steepness", () => {
+    const { airPath } = sim;
     assert.ok(Math.abs(airPath(34.3, 9).delay - 0.1) < 1e-12);
     assert.ok(Math.abs(airPath(9, 9).echo - 0.08 / 343) < 1e-9, "straight above, the bounce goes 8 cm further");
     const at = [0, 3, 6, 9].map((rise) => airPath(9, rise).echo);
