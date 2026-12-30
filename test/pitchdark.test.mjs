@@ -110,6 +110,17 @@ describe("pitch dark", () => {
     }
   });
 
+  it("turns a climb into level flight at the limit", () => {
+    const { groundY } = sim, h = newHunt(5), look = { yaw: 0.4, pitch: 0.9, flap: true };
+    step(h, { ...look, launch: true }, DT);
+    for (let i = 0; i < 60 * 60 && h.owl.pos[1] < groundY(h.owl.pos[0], h.owl.pos[2]) + 30 - 1e-9; i++) step(h, look, DT);
+    assert.equal(h.phase, "flying");
+    assert.equal(h.owl.dir[1], 0, "no climb is left");
+    assert.ok(Math.abs(Math.hypot(...h.owl.dir) - 1) < 1e-9 && Math.abs(Math.atan2(-h.owl.dir[0], -h.owl.dir[2]) - 0.4) < 1e-6, "and it flies on the same way");
+    step(h, { ...look, pitch: -0.5, flap: false }, DT);
+    assert.ok(h.owl.dir[1] < 0, "looking down dives at once");
+  });
+
   it("reads a headset's turn, nod and tilt", () => {
     const mul = (a, b) => ({
       w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z, x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
