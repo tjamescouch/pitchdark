@@ -74,6 +74,28 @@ describe("the page, in Chrome", { skip: noChrome, timeout: 120000 }, () => {
     await page.close();
   });
 
+  it("plays a whole hunt by keyboard", async () => {
+    const page = await chrome.open({ block: NO_THREE, before: "Math.random = () => 0.25;" }), enter = () => page.key("Enter", { keyCode: 13, text: "\r" });
+    const aim = async (hold) => {
+      await page.until("document.getElementById('panel').hidden");
+      await page.run(`dispatchEvent(new KeyboardEvent("keydown", { code: "${hold}" }))`); await sleep(500);
+      await page.run(`dispatchEvent(new KeyboardEvent("keyup", { code: "${hold}" }))`);
+      await enter(); await page.until(`!document.getElementById("result").hidden`);
+      return page.run(text("result"));
+    };
+    await page.run(`document.getElementById("go").focus()`); await enter();
+    const left = await aim("ArrowLeft");
+    await sleep(1000); await enter();
+    await page.until(`document.getElementById("result").hidden`);
+    const right = await aim("ArrowRight"); // the same mouse, looked at from further right
+    const degrees = (t) => { const m = /(\d+)° too far (left|right)/.exec(t); return m ? (m[2] === "right" ? 1 : -1) * m[1] : 0; };
+    const moved = ((degrees(right) - degrees(left)) % 360 + 360) % 360;
+    assert.ok(moved > 10 && moved < 170, `${left} / ${right}`);
+    await page.key("Escape"); assert.match(await page.run(text("tally")), /of 2 caught/);
+    assert.deepEqual(page.complaints, []);
+    await page.close();
+  });
+
   it("draws the strike when Three.js loads, and nothing before it", async () => {
     const page = await chrome.open(), shown = `getComputedStyle(document.querySelector("canvas")).visibility`;
     await page.until(`!!document.querySelector("canvas")`);

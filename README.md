@@ -18,8 +18,8 @@ Then open http://localhost:5391.
 
 | | Screen | VR |
 |---|---|---|
-| Turn your head | Move the mouse | Turn your head |
-| Take off | Click | Trigger or pinch |
+| Turn your head | Move the mouse, or arrow keys | Turn your head |
+| Take off | Click, or Enter | Trigger or pinch |
 | Flap | Space | Sweep both arms down |
 
 ## How the ears work
