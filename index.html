@@ -199,6 +199,19 @@ function makeField(THREE) {
   world.add(mouse, owl);
   const line = (color) => { const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color, fog: false })); l.frustumCulled = false; world.add(l); return l; };
   const pathLine = line(0xfcd34d), missLine = line(0xf87171);
+  // A far mouse is a few pixels wide and grass hides the line to it, so both are drawn over everything. The marker stays the
+  // same size at any distance. Like the rest of the world, neither is drawn before the strike.
+  missLine.material.depthTest = false; missLine.renderOrder = 8;
+  const tag = document.createElement("canvas"); tag.width = 256; tag.height = 128;
+  {
+    const c = tag.getContext("2d");
+    c.fillStyle = "#67e8f9"; c.strokeStyle = "#000"; c.lineWidth = 10; c.lineJoin = "round"; c.textAlign = "center"; c.font = "600 60px system-ui, sans-serif";
+    c.strokeText("mouse", 128, 58); c.fillText("mouse", 128, 58);
+    c.beginPath(); c.moveTo(92, 80); c.lineTo(164, 80); c.lineTo(128, 122); c.closePath(); c.stroke(); c.fill();
+  }
+  const tagTex = new THREE.CanvasTexture(tag); tagTex.colorSpace = THREE.SRGBColorSpace;
+  const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex, sizeAttenuation: false, depthTest: false, fog: false }));
+  marker.scale.set(0.12, 0.06, 1); marker.center.set(0.5, 0); marker.renderOrder = 9; world.add(marker);
   const setLine = (l, pts) => { l.geometry.dispose(); l.geometry = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(...p))); };
 
   function resize() {
@@ -275,6 +288,7 @@ function makeField(THREE) {
     setLine(pathLine, hunt.path);
     setLine(missLine, [hunt.owl.pos, hunt.mouse.pos].map(([x, y, z]) => [x, y + 0.12, z]));
     missLine.visible = !r.caught;
+    marker.position.set(hunt.mouse.pos[0], hunt.mouse.pos[1] + 0.16, hunt.mouse.pos[2]); // its point just above the ears
   }
   const holdStill = matchMedia("(prefers-reduced-motion: reduce)");
   function watch(now) { // the strike, on a screen. A headset moves its own camera.
@@ -395,7 +409,7 @@ function frame(now, xrFrame) {
   prey.place(toHead(hunt.owl.pos, look.yaw, look.pitch, hunt.mouse.pos, look.roll), ears, undefined, hunt.owl.pos[1] - hunt.mouse.pos[1]);
   for (const e of events) {
     if (e.type === "rustle") rustle(ctx, noise, prey.input);
-    if (e.type === "launch") { whoosh(ctx, noise, self, { peak: 0.25 }); hint.textContent = "Steer by looking. Space to flap."; }
+    if (e.type === "launch") { whoosh(ctx, noise, self, { peak: 0.25 }); hint.textContent = "Steer with the mouse or the arrow keys. Space to flap."; }
     if (e.type === "flap") whoosh(ctx, noise, self, { peak: 0.9 });
     if (e.type === "strike") { whoosh(ctx, noise, self, { hz: 140, peak: 1, len: 0.3 }); reveal(e); }
   }
