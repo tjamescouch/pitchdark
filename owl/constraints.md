@@ -31,5 +31,5 @@ proposed, not yet tried on anyone:
 
 ## verification and licensing
 
-- run `npm test` (`node --test test/*.test.mjs`) to verify head-frame coordinates, constant-power binaural ear cues, the [ear-only catch rates](components/hunt-simulation.md#invariants), flap-induced mouse freezing, VR head-roll quaternion extraction, two-arm wingbeat counting, and zero-storage/darkness invariants. where Chrome is installed it also plays the real page, without Three.js, in call mode and in an emulated headset; an emulated headset does not show how it plays in a real one
+- run `npm test` (`node --test test/*.test.mjs`) to verify head-frame coordinates, constant-power binaural ear cues, the [ear-only catch rates](components/hunt-simulation.md#invariants), flap-induced mouse freezing, VR head-roll quaternion extraction, two-arm wingbeat counting, and zero-storage/darkness invariants. where Chrome is installed it also plays the real page, without Three.js, in call mode and in an emulated headset; an emulated headset does not show how it plays in a real one. every pull request runs all of this, Chrome included
 - license all source code and specifications under MIT (`LICENSE`)

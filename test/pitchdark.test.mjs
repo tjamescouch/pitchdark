@@ -206,7 +206,7 @@ describe("pitch dark", () => {
 
   it("keeps the owl and the mouse in the picture after any miss", () => {
     const { watchStrike, groundY } = sim, T = Math.tan((25 * Math.PI) / 180);
-    for (const aspect of [375 / 812, 1, 1280 / 800]) for (const gap of [0, 0.5, 2, 5, 12, 43, 110]) for (let turn = 0; turn < 6.28; turn += 0.7) for (let s = 0; s < 60; s += 1.7) {
+    for (const aspect of [0.3, 375 / 812, 1, 3, 1280 / 800]) for (const gap of [0, 0.5, 2, 5, 12, 43, 110]) for (let turn = 0; turn < 6.28; turn += 0.7) for (let s = 0; s < 60; s += 1.7) {
       const x = -gap / 2 * Math.sin(turn), z = -gap / 2 * Math.cos(turn), owl = [x, groundY(x, z) + 0.05, z], mouse = [-x, groundY(-x, -z) + 0.04, -z];
       const { from, to } = watchStrike(owl, mouse, [0, -0.5, -0.87], aspect, s), d = to.map((v, i) => v - from[i]);
       for (const [who, p] of Object.entries({ owl, mouse })) {
