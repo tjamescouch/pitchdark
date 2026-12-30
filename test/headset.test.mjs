@@ -22,6 +22,19 @@ describe("the picture and the headset, in Chrome", { skip: noChrome, timeout: 12
     await page.close();
   });
 
+  it("holds the picture still after a strike when asked for reduced motion", async () => {
+    for (const reducedMotion of [true, false]) {
+      const page = await chrome.open({ reducedMotion });
+      await page.until(`!!document.querySelector("canvas")`);
+      await page.run(click("#go")); await page.until("document.getElementById('panel').hidden");
+      await sleep(100); await page.click(600, 400);
+      await page.until(`!document.getElementById("result").hidden`); await sleep(2000); // the moon is up
+      const before = await page.picture(); await sleep(1000);
+      assert.equal(before.equals(await page.picture()), reducedMotion);
+      await page.close();
+    }
+  });
+
   it("holds the first hunt when headphones are in call mode, on the page and in VR", async () => {
     for (const [button, label] of [["go", "Hunt anyway"], ["vr", "Hunt in VR anyway"]]) {
       const page = await chrome.open({ hz: 16000, before: HEADSET });
