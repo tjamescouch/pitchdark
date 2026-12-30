@@ -14,7 +14,7 @@ procedural web audio synthesizer and `3500 hz` split-band barn-owl / human hrtf 
 - spatialize prey sounds smoothly (`12 ms` time constant, or instant `0 ms` jump for calibration previews) through either asymmetric barn-owl split-band delay/level cues or the browser's standard human `HRTF` panner
 - inspect `AudioContext.sampleRate` against `MIN_SAMPLE_RATE` (`32000 Hz`) to detect Bluetooth hands-free call mode (`16000 Hz`, which cannot carry anything above `8000 Hz` and so loses most of the band that height is heard in)
 - model speed-of-sound (`343 m/s`) radial Doppler shift: a rustle arrives as late as its distance makes it, so closing at `10 m/s` raises its pitch by `2.9%`, within `0.1%`
-- model ground-plane acoustic reflection comb filtering: a second copy, half as strong (proposed strength), arrives as if from a mouse `4 cm` under the ground, up to `233` microseconds late from straight above and together with the first in a shallow glide. in a steep stoop this nearly cancels sound around `2100 Hz` and `6400 Hz`. it adds no loudness on average
+- model ground-plane acoustic reflection comb filtering: a second copy, half as strong (strength decided in review), arrives as if from a mouse `4 cm` under the ground, up to `233` microseconds late from straight above and together with the first in a shallow glide. in a steep stoop this nearly cancels sound around `2100 Hz` and `6400 Hz`. it adds no loudness on average
 
 ## interfaces
 
@@ -25,6 +25,10 @@ exposes:
 depends on:
 - `earCues` and `airPath` from [hunt-simulation](hunt-simulation.md)
 - browser Web Audio API (`AudioContext`)
+
+## perceptions
+
+- the ground reflection sounds natural and does not make the mouse harder to find. [unclear: who judges, compared with what, and what passes? it is built, and nobody has listened to it]
 
 ## invariants
 
