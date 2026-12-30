@@ -111,6 +111,8 @@ export function aimText({ right, high }) {
   return [say(right, "far right", "far left"), say(high, "high", "low")].filter(Boolean).join(" and ") || "dead on";
 }
 
+export const strikeText = ({ caught, dist }) => (caught ? `Caught it, ${dist.toFixed(1)} m away` : `Missed by ${dist.toFixed(1)} m`);
+
 /** Advance the hunt. input: { yaw, pitch, launch, flap }. Returns the sounds and changes that happened. */
 export function step(h, input, dt) {
   const events = [];

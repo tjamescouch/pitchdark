@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as sim from "../sim.mjs";
 
-const { newHunt, step, toHead, earCues, aimError, aimText, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
+const { newHunt, step, toHead, earCues, aimError, aimText, strikeText, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
 const db = (a, b) => 20 * Math.log10(a / b);
 const DT = 1 / 60;
 
@@ -103,6 +103,8 @@ describe("pitch dark", () => {
     const e = aimError(h, 0, 0);
     assert.ok(e.right < -10 && e.high > 10);
     assert.equal(aimText(e), "11° too far left and 11° too high");
+    assert.equal(strikeText({ caught: true, dist: 0.31 }), "Caught it, 0.3 m away");
+    assert.equal(strikeText({ caught: false, dist: 3.14 }), "Missed by 3.1 m");
     const r = play(9);
     assert.equal(r.caught, r.dist <= CATCH_RADIUS);
   });
