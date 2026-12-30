@@ -28,7 +28,10 @@ depends on:
 
 ## perceptions
 
-- the ground reflection sounds natural and does not make the mouse harder to find. [unclear: who judges, compared with what, and what passes? it is built, and nobody has listened to it]
+- the ground reflection sounds natural. [not-implemented: nobody has listened yet]
+  - judges: 5 listeners with headphones
+  - asked: "which sounds more natural, or are they the same?", after the same hunt with and without the reflection, in random order, without being told which is which
+  - passes: 4 or more find the one with it at least as natural (judges, question and pass mark decided in review)
 
 ## invariants
 
