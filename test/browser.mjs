@@ -112,3 +112,10 @@ export const HEADSET = `(() => {
   }
   Object.defineProperty(navigator, "xr", { value: { isSessionSupported: async () => true, addEventListener() {}, requestSession: async () => { fakeXR.asked++; return fakeXR.session = new Session(); } } });
 })();`;
+
+// Shared by the tests: what an element says, a click on one, ways to lose the picture, and a count of sounds started.
+export const text = (id) => `document.getElementById("${id}").textContent`;
+export const click = (selector) => `document.querySelector(${JSON.stringify(selector)}).click()`;
+export const NO_THREE = ["*unpkg.com*"], NO_WEBGL = `HTMLCanvasElement.prototype.getContext = ((get) => function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); })(HTMLCanvasElement.prototype.getContext);`;
+/** Counts bursts of rustling: the only sounds the page makes with a 350 Hz high-pass. */
+export const COUNT_SOUNDS = `window.sounds = 0; { const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (!this.loop) sounds++; return start.apply(this, a); }; }`;
