@@ -112,6 +112,25 @@ export function aimText({ right, high }) {
   return [say(right, "far right", "far left"), say(high, "high", "low")].filter(Boolean).join(" and ") || "dead on";
 }
 
+export const strikeText = ({ caught, dist }) => (caught ? `Caught it, ${dist.toFixed(1)} m away` : `Missed by ${dist.toFixed(1)} m`);
+
+/**
+ * Where a screen's camera stands after a strike, and what it looks at, seconds later. Near misses are circled. When the
+ * mouse is too far off to fit beside the owl, the camera stays behind the owl, facing the mouse, so both are in the picture.
+ */
+export function watchStrike([x, y, z], [mx, my, mz], [dx, , dz], aspect, seconds) {
+  const gap = Math.hypot(mx - x, mz - z), d = 2.2 + Math.min(14, gap * 1.3);
+  if (gap / 2 + 0.6 < (d - gap / 2) * Math.tan(Math.PI * 25 / 180) * aspect || gap < 1) {
+    const a = Math.atan2(dx, dz) + 0.5 + seconds * 0.12, cx = (x + mx) / 2, cz = (z + mz) / 2;
+    return { from: [cx + Math.sin(a) * d, y + 0.5 + d * 0.5, cz + Math.cos(a) * d], to: [cx, y + 0.15, cz] };
+  }
+  const a = Math.atan2(x - mx, z - mz) + 0.12 * Math.sin(seconds * 0.4), back = 5, cx = x + Math.sin(a) * back, cz = z + Math.cos(a) * back;
+  const from = [cx, Math.max(y, groundY(cx, cz)) + 2, cz];
+  const way = ([px, py, pz]) => { const v = [px - from[0], py - from[1], pz - from[2]], l = Math.hypot(...v); return v.map((c) => c / l); };
+  const o = way([x, y + 0.2, z]), m = way([mx, my, mz]);
+  return { from, to: from.map((v, i) => v + o[i] + m[i]) }; // halfway between the two
+}
+
 /** Advance the hunt. input: { yaw, pitch, launch, flap }. Returns the sounds and changes that happened. */
 export function step(h, input, dt) {
   const events = [];

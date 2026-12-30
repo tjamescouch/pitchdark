@@ -22,7 +22,7 @@ deterministic meadow hunt physics, head-relative coordinate projection, asymmetr
 
 exposes:
 - constants `CATCH_RADIUS` (`0.75`), `PERCH_HEIGHT` (`9`), `HEARS_FLAP_WITHIN` (`13`), `FIELD_RADIUS` (`60`)
-- pure functions `makeRng`, `groundY`, `gazeVector`, `headAngles`, `makeFlapper`, `toHead`, `earCues`, `newHunt`, `aimError`, `aimText`, and `step`
+- pure functions `makeRng`, `groundY`, `gazeVector`, `headAngles`, `makeFlapper`, `toHead`, `earCues`, `newHunt`, `aimError`, `aimText`, `strikeText`, and `step`
 
 ## invariants
 

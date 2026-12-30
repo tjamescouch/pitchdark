@@ -13,6 +13,7 @@ end-to-end player flow from pre-hunt ear calibration and pitch-black acoustic lo
 
 ## failure modes
 
-- Bluetooth headphones are running in `16 kHz` hands-free microphone profile (`sampleRate < 32000 Hz`): [dark-field-and-vr-shell](../components/dark-field-and-vr-shell.md) blocks the first click on `Start hunting`, displays an alert explaining that call mode strips the high frequencies needed to hear height, and changes the button to `"Hunt anyway"` if the player chooses to proceed.
+- Bluetooth headphones are running in `16 kHz` hands-free microphone profile (`sampleRate < 32000 Hz`): [dark-field-and-vr-shell](../components/dark-field-and-vr-shell.md) blocks the first click on `Start hunting` or `Hunt in VR`, displays an alert explaining that call mode strips the high frequencies needed to hear height, and changes the buttons to `"Hunt anyway"` and `"Hunt in VR anyway"` if the player chooses to proceed.
 - pointer lock is rejected or unsupported (touch/embedded browsers): [dark-field-and-vr-shell](../components/dark-field-and-vr-shell.md) falls back seamlessly to click-and-drag head turning, distinguishing drag looks (more than `6 px` of travel, sideways plus up and down) from launch clicks.
 - WebXR session startup fails or is declined: [dark-field-and-vr-shell](../components/dark-field-and-vr-shell.md) catches the error, surfaces `"VR did not start: ..."` in the alert banner, and keeps desktop hunting intact.
+- Three.js or WebGL is missing: [dark-field-and-vr-shell](../components/dark-field-and-vr-shell.md) hunts on and [gives the result in words](../constraints.md#zero-storage-zero-telemetry-and-zero-build-step).

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as sim from "../sim.mjs";
 
-const { newHunt, step, toHead, earCues, aimError, aimText, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
+const { newHunt, step, toHead, earCues, aimError, aimText, strikeText, headAngles, makeFlapper, gazeVector, CATCH_RADIUS } = sim;
 const db = (a, b) => 20 * Math.log10(a / b);
 const DT = 1 / 60;
 
@@ -152,8 +152,23 @@ describe("pitch dark", () => {
     const e = aimError(h, 0, 0);
     assert.ok(e.right < -10 && e.high > 10);
     assert.equal(aimText(e), "11° too far left and 11° too high");
+    assert.equal(strikeText({ caught: true, dist: 0.31 }), "Caught it, 0.3 m away");
+    assert.equal(strikeText({ caught: false, dist: 3.14 }), "Missed by 3.1 m");
     const r = play(9);
     assert.equal(r.caught, r.dist <= CATCH_RADIUS);
+  });
+
+  it("keeps the owl and the mouse in the picture after any miss", () => {
+    const { watchStrike, groundY } = sim, T = Math.tan((25 * Math.PI) / 180);
+    for (const aspect of [375 / 812, 1, 1280 / 800]) for (const gap of [0, 0.5, 2, 5, 12, 43, 110]) for (let turn = 0; turn < 6.28; turn += 0.7) for (let s = 0; s < 60; s += 1.7) {
+      const x = -gap / 2 * Math.sin(turn), z = -gap / 2 * Math.cos(turn), owl = [x, groundY(x, z) + 0.05, z], mouse = [-x, groundY(-x, -z) + 0.04, -z];
+      const { from, to } = watchStrike(owl, mouse, [0, -0.5, -0.87], aspect, s), d = to.map((v, i) => v - from[i]);
+      for (const [who, p] of Object.entries({ owl, mouse })) {
+        const h = toHead(from, Math.atan2(-d[0], -d[2]), Math.atan2(d[1], Math.hypot(d[0], d[2])), p);
+        assert.ok(h.ahead > 0 && Math.abs(h.right / h.ahead) < T * aspect && Math.abs(h.up / h.ahead) < T, `${who} out of the picture: missed by ${gap} m, shape ${aspect.toFixed(2)}, ${s} s`);
+      }
+      assert.ok(from[1] > groundY(from[0], from[2]) + 0.3, "the camera is above the grass");
+    }
   });
 
   it("keeps the page dark until the strike and stores nothing", () => {

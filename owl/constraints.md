@@ -14,7 +14,7 @@ acoustic honesty, visual darkness, privacy, stack, and verification rules for pi
 
 - keep all session strike tallies strictly in volatile page memory: zero `localStorage`, `sessionStorage`, `indexedDB`, `fetch()`, or `sendBeacon` calls
 - run directly from static ES modules (`index.html`, `sim.mjs`, `audio.mjs`) with zero npm runtime dependencies and zero build step, using Three.js (`0.160.0` via browser import map) strictly for the post-strike `3`D reveal and WebXR stereo session
-- the ear test and the hunt still run when Three.js cannot be loaded or WebGL is unavailable, with the result in words only [not-implemented: the page imports Three.js before any button is wired, so without it nothing on the page works]
+- the ear test and the hunt still run when Three.js cannot be loaded or WebGL is unavailable, with the result in words only. the menu says so, and `Hunt in VR` is not offered
 - keep `sim.mjs` `100%` free of DOM, WebGL, Web Audio, and wall-clock dependencies so the same seed, inputs and time steps give the same hunt, path included
 
 ## height test
@@ -27,5 +27,5 @@ proposed, not yet tried on anyone:
 
 ## verification and licensing
 
-- run `npm test` (`node --test test/*.test.mjs`) to verify head-frame coordinates, constant-power binaural ear cues, the [ear-only catch rates](components/hunt-simulation.md#invariants), flap-induced mouse freezing, VR head-roll quaternion extraction, two-arm wingbeat counting, and zero-storage/darkness invariants
+- run `npm test` (`node --test test/*.test.mjs`) to verify head-frame coordinates, constant-power binaural ear cues, the [ear-only catch rates](components/hunt-simulation.md#invariants), flap-induced mouse freezing, VR head-roll quaternion extraction, two-arm wingbeat counting, and zero-storage/darkness invariants. where Chrome is installed it also plays the real page, without Three.js, in call mode and in an emulated headset; an emulated headset does not show how it plays in a real one
 - license all source code and specifications under MIT (`LICENSE`)
