@@ -13,9 +13,9 @@ describe("moving sound, in Chrome", { skip: noChrome, timeout: 120000 }, () => {
     // Plays a steady tone from a moving mouse through the game's own ears, and measures what the left one gets.
     const hear = (o) => page.run(`(async ({ hz, dist, speed, rise, ears }) => {
       const { makeSource } = await import("/audio.mjs"), ctx = new OfflineAudioContext(2, 48000, 48000), tone = ctx.createOscillator();
-      const prey = makeSource(ctx, ctx.destination), place = (t, glide) => prey.place({ right: 0, up: 0, ahead: 1, dist: dist - speed * t }, ears, glide, rise);
+      const prey = makeSource(ctx, ctx.destination), place = (t, glide) => prey.place({ right: 0, up: 0, ahead: 1, dist: dist - speed * t }, ears, glide, rise, t);
       tone.frequency.value = hz; tone.connect(prey.input); tone.start(); place(0, 0);
-      for (let i = 1; i < 60; i++) ctx.suspend(i / 60).then(() => { place(ctx.currentTime); ctx.resume(); });
+      if (speed) for (let i = 1; i < 60; i++) place(i / 60);
       const d = (await ctx.startRendering()).getChannelData(0).subarray(24000);
       let up = [], power = 0;
       for (let i = 1; i < d.length; i++) { power += d[i] ** 2; if (d[i - 1] < 0 && d[i] >= 0) up.push(i - d[i] / (d[i] - d[i - 1])); }

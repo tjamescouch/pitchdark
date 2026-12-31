@@ -63,8 +63,8 @@ export function makeSource(ctx, out) {
   return {
     input,
     /** head: result of toHead. Pass glide 0 to jump at once. rise: height above the sound, or null for no ground. */
-    place(head, ears, glide = 0.012, rise = null) {
-      const c = earCues(head), now = ctx.currentTime;
+    place(head, ears, glide = 0.012, rise = null, now = ctx.currentTime) {
+      const c = earCues(head);
       const set = (p, v) => { if (glide) p.setTargetAtTime(v, now, glide); else p.setValueAtTime(v, now); };
       set(L.d, c.delayL); set(R.d, c.delayR);
       set(L.l, c.lowL); set(R.l, c.lowR); set(L.h, c.highL); set(R.h, c.highR);

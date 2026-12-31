@@ -21,23 +21,37 @@ export async function browser() {
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const profile = mkdtempSync(join(tmpdir(), "pitchdark-"));
-  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--disable-audio-output", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  const chrome = spawn(CHROME, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--disable-audio-output", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   const gone = new Promise((r) => chrome.once("exit", r));
+  let log = "", listening = false;
   const address = await new Promise((resolve, reject) => {
-    let log = "";
-    chrome.stderr.on("data", (d) => { log += d; const m = /DevTools listening on (ws:\S+)/.exec(log); if (m) resolve(m[1]); });
+    chrome.stderr.on("data", (d) => {
+      log = (log + d).slice(-4000);
+      if (!listening) { const m = /DevTools listening on (ws:\S+)/.exec(log); if (m) { listening = true; resolve(m[1]); } }
+    });
     chrome.once("exit", () => reject(new Error(`Chrome stopped: ${log}`)));
   });
   const ws = new WebSocket(address);
-  await new Promise((r) => { ws.onopen = r; });
+  await new Promise((r, reject) => { ws.onopen = r; ws.onerror = () => reject(new Error(`Chrome WebSocket failed: ${log}`)); });
   const waiting = new Map(), tabs = new Map(); let id = 0;
+  const drop = (why, sessionId) => {
+    for (const [k, w] of waiting) if (!sessionId || w.sessionId === sessionId) { waiting.delete(k); w.reject(new Error(why)); }
+  };
   ws.onmessage = ({ data }) => {
     const m = JSON.parse(data);
-    if (!m.id) return void tabs.get(m.sessionId)?.(m);
-    const { resolve, reject } = waiting.get(m.id); waiting.delete(m.id);
-    if (m.error) reject(new Error(m.error.message)); else resolve(m.result);
+    if (!m.id) {
+      if (m.method === "Inspector.targetCrashed" && m.sessionId) drop(`Chrome tab crashed: ${log}`, m.sessionId);
+      if (m.method === "Target.detachedFromTarget" && m.params?.sessionId) { tabs.delete(m.params.sessionId); drop("Chrome tab closed", m.params.sessionId); }
+      return void tabs.get(m.sessionId)?.(m);
+    }
+    const w = waiting.get(m.id); if (!w) return; waiting.delete(m.id);
+    if (m.error) w.reject(new Error(m.error.message)); else w.resolve(m.result);
   };
-  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => { waiting.set(++id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params, sessionId })); });
+  ws.onclose = () => drop("Chrome connection closed");
+  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    if (ws.readyState !== WebSocket.OPEN) return reject(new Error("Chrome connection closed"));
+    waiting.set(++id, { resolve, reject, sessionId }); ws.send(JSON.stringify({ id, method, params, sessionId }));
+  });
 
   /** hz: what the headphones run at, whatever this computer is really playing through. 16000 is Bluetooth call mode.
    *  before: script run ahead of the page's own. block: URL patterns that fail to load. */
@@ -83,7 +97,8 @@ export async function browser() {
   }
   async function close() {
     send("Browser.close").catch(() => {}); // lets its helper processes finish writing first
-    await Promise.race([gone, sleep(5000)]); chrome.kill(); await gone; chrome.stderr.destroy(); ws.close(); server.close();
+    let wait; await Promise.race([gone, new Promise((r) => { wait = setTimeout(r, 5000); })]); clearTimeout(wait);
+    chrome.kill(); await gone; chrome.stderr.destroy(); ws.close(); server.close();
     for (let i = 0; i < 50; i++) {
       try { return rmSync(profile, { recursive: true, force: true }); } catch { await sleep(100); } // a helper is still writing
     }
